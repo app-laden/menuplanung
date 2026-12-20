@@ -158,8 +158,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ekliste li.aus .txt{text-decoration:line-through;color:var(--grau)}
 .ektage{display:flex;flex-wrap:wrap;gap:6px}
 .ektage .chip small{opacity:.8}
-.listtabs{position:sticky;top:53px;z-index:1;background:var(--karte);display:flex;gap:6px;overflow-x:auto;padding:8px 14px;border-bottom:1px solid var(--linie);-webkit-overflow-scrolling:touch}
+.listtabs{position:sticky;top:var(--kopfh,56px);z-index:1;background:var(--karte);display:flex;gap:6px;overflow-x:auto;padding:8px 14px;border-bottom:1px solid var(--linie);-webkit-overflow-scrolling:touch}
 .listtabs .chip{white-space:nowrap;flex:none}
+#seiteListe{max-width:760px;margin:0 auto;min-height:calc(100vh - var(--kopfh,56px));display:flex;flex-direction:column}
+#seiteListe[hidden]{display:none}
+#seiteListe .listtabs{padding-left:calc(14px + var(--sal));padding-right:calc(14px + var(--sar))}
+.seiteninhalt{flex:1;padding:12px calc(14px + var(--sar)) 16px calc(14px + var(--sal))}
+.seitenfuss{position:sticky;bottom:0;display:flex;gap:8px;padding:10px calc(14px + var(--sar)) calc(10px + var(--sab)) calc(14px + var(--sal));background:var(--karte);border-top:1px solid var(--linie)}
+#btnListe.aufPlan{background:rgba(255,255,255,.28)}
 .listtabs .chip small{opacity:.8;margin-left:3px}
 .ekliste .liknopf{flex:none;border:0;background:none;color:var(--grau);font-size:1.05rem;width:36px;height:38px}
 .planmarke{font-size:.7rem;color:var(--gruen);border:1px solid var(--gruen);border-radius:6px;padding:0 4px;margin-left:6px;vertical-align:2px}
@@ -188,7 +194,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
   <button id="btnHilfe" class="kopfbtn" title="Hilfe" aria-label="Hilfe">?</button>
 </header>
 <div id="updateLeiste" hidden>Neue Version bereit – hier tippen</div>
-<main>
+<main id="seitePlan">
   <div id="tippPersonen" class="tipp" hidden>
     Tipp: Unter ⚙︎ die Personen im Haushalt eintragen. Dann lassen sie sich bei jeder Mahlzeit an- und abwählen.<br>
     <button class="btn klein" id="btnTippEinst">Personen eintragen</button>
@@ -242,10 +248,9 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 
 <!-- Gemeinsame Einkaufslisten -->
-<dialog id="dlgListe">
-  <div class="dlgkopf"><h2>Einkaufslisten</h2><button class="btn klein" data-schliessen>✕</button></div>
+<section id="seiteListe" hidden>
   <div class="listtabs" id="liTabs"></div>
-  <div class="dlginhalt">
+  <div class="seiteninhalt">
     <details id="liPlanBox"><summary>Aus dem Plan: <span id="liPlanInfo"></span></summary>
       <p class="hinweis" style="margin-top:0">Tage antippen, deren Zutaten eingekauft werden sollen. Sie erscheinen in „Supermarkt“ (zusammengezählt, jede Zutat nur einmal) und lassen sich von dort in andere Listen verschieben.</p>
       <div class="ektage" id="liTage"></div>
@@ -258,11 +263,11 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <button class="btn klein" id="liAufraeumen" style="margin-top:8px">Erledigte entfernen</button>
     </div>
   </div>
-  <div class="dlgfuss">
+  <div class="seitenfuss">
     <button class="btn" id="liListeMenu">⋯ Liste</button>
     <button class="btn rechts" id="liText">Als Text …</button>
   </div>
-</dialog>
+</section>
 
 <!-- Teilen -->
 <dialog id="dlgTeilen">
@@ -347,7 +352,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
     <section data-seite="ek" hidden>
       <h3>Einkaufslisten</h3>
       <ul>
-        <li><b>🛒</b> oben öffnet die Einkaufslisten. Die Zahl zeigt alle offenen Artikel.</li>
+        <li><b>🛒</b> oben wechselt auf die Seite <b>Einkauf</b> mit den Einkaufslisten; die Zahl zeigt alle offenen Artikel. <b>📅 Plan</b> führt zurück. Die App öffnet sich mit der Seite, die zuletzt offen war.</li>
         <li>Oben stehen die Listen: <b>Supermarkt</b>, Markt, Drogerie, Apotheke … Mit <b>＋</b> legst du weitere an, über <b>⋯ Liste</b> lassen sie sich umbenennen oder löschen (außer Supermarkt).</li>
         <li><b>Aus dem Plan:</b> Tage antippen (🛒), deren Zutaten gekauft werden sollen. Die Zutaten erscheinen automatisch in „Supermarkt“, zusammengezählt und <b>jede nur einmal</b> (Markierung <span class="planmarke">Plan</span>). Ändert sich eine Mahlzeit, ändert sich die Menge mit. Tage lassen sich auch über ⋯ am Tag markieren.</li>
         <li><b>⇄</b> verschiebt einen Artikel in eine andere Liste; er bleibt dort, auch wenn sich die Menge ändert.</li>
@@ -399,7 +404,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.3.2';
+const VERSION = '0.4.0';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -1059,7 +1064,7 @@ function verschiebe(id, ziel) {
 }
 const nachName = (a, b) => a.name.localeCompare(b.name, 'de');
 const aktListe = () => listeDa(D.einst.aktListe);
-function zeigeAnzahl() { const n = alleArtikel().filter(i => !i.erledigt).length; $('#listeAnz').textContent = n ? n : ''; }
+function zeigeAnzahl() { const n = alleArtikel().filter(i => !i.erledigt).length, el = $('#listeAnz'); if (el) el.textContent = n ? n : ''; }
 function liHtml(i) {
   return `<li class="${i.erledigt ? 'erledigt' : ''}"><label><input type="checkbox" data-li="${esc(i.id)}"${i.erledigt ? ' checked' : ''}>
     <span class="txt">${esc(zeileText(i))}${i.plan ? '<span class="planmarke">Plan</span>' : ''}${i.quellen.length ? `<small>${esc(i.quellen.join(' · '))}</small>` : ''}</span></label>
@@ -1068,7 +1073,7 @@ function liHtml(i) {
 }
 function renderListe() {
   zeigeAnzahl();
-  if (!$('#dlgListe').open) return;
+  if ($('#seiteListe').hidden) return;
   const alle = alleArtikel(), akt = aktListe();
   $('#liTabs').innerHTML = D.listen.map(l => { const n = alle.filter(i => i.liste === l.id && !i.erledigt).length;
     return `<button class="chip${l.id === akt ? ' an' : ''}" data-tab="${esc(l.id)}">${esc(l.name)}${n ? `<small>${n}</small>` : ''}</button>`; }).join('')
@@ -1089,14 +1094,28 @@ function renderListe() {
 }
 function oeffneListe() {
   $('#liPlanBox').open = !D.tage.some(t => t.einkauf);
-  $('#dlgListe').showModal(); renderListe(); $('#dlgListe').scrollTop = 0; abgleich();
+  zeigeSeite('liste'); abgleich();
 }
-$('#btnListe').onclick = oeffneListe;
-$('#dlgListe').addEventListener('change', e => {
+// Zwei Seiten: Plan und Einkauf. Die zuletzt offene Seite merkt sich das Gerät.
+function zeigeSeite(seite) {
+  const liste = seite === 'liste';
+  $('#seitePlan').hidden = liste; $('#seiteListe').hidden = !liste; $('#btnTagNeu').hidden = liste;
+  $('#kopf h1').textContent = liste ? 'Einkauf' : 'Menüplanung';
+  $('#btnListe').innerHTML = liste ? '📅 Plan' : '🛒<span id="listeAnz"></span>';
+  $('#btnListe').title = liste ? 'Zurück zum Plan' : 'Einkaufslisten';
+  if (D.einst.seite !== seite) { D.einst.seite = seite; ablegenLokal(); }
+  window.scrollTo(0, 0);
+  if (liste) renderListe(); else render();
+  zeigeAnzahl();
+}
+$('#btnListe').onclick = () => $('#seiteListe').hidden ? oeffneListe() : zeigeSeite('plan');
+function kopfHoehe() { document.documentElement.style.setProperty('--kopfh', $('#kopf').offsetHeight + 'px'); }
+window.addEventListener('resize', kopfHoehe);
+$('#seiteListe').addEventListener('change', e => {
   const id = e.target.dataset.li; if (!id) return;
   setzeErledigt(id, e.target.checked); speichern(); renderListe();
 });
-$('#dlgListe').addEventListener('click', e => {
+$('#seiteListe').addEventListener('click', e => {
   const tab = e.target.closest('[data-tab]'), tag = e.target.closest('#liTage [data-tag]');
   const weg = e.target.closest('[data-liweg]'), vers = e.target.closest('[data-livers]');
   if (tab) {
@@ -1501,7 +1520,9 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); abgleich(); } });
 
 D = laden(); SNAP = datensaetze(D);
-render(); zeigeAnzahl(); zeigeStatus(); abgleich();
+kopfHoehe(); render(); zeigeAnzahl(); zeigeStatus();
+if (D.einst.seite === 'liste') { $('#liPlanBox').open = false; zeigeSeite('liste'); }
+abgleich();
 
 /* ---------- Offline und Updates ---------- */
 if ('serviceWorker' in navigator) {
