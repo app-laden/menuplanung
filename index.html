@@ -41,13 +41,9 @@ main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90p
 .tipp button{margin-top:6px}
 .link{background:none;border:0;color:var(--gruen);text-decoration:underline;padding:6px 0;margin-bottom:6px}
 @media (prefers-color-scheme:dark){.link{color:#8fd1ad}}
-.ansicht{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-height:36px}
+.ansicht{display:flex;align-items:center;gap:8px}
+.ansicht:has(.link){margin-bottom:8px}
 .ansicht .link{margin:0}
-.schalter{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--linie);background:var(--karte);border-radius:20px;padding:5px 12px 5px 6px;font-size:.9rem}
-.schalter i{display:inline-block;width:34px;height:20px;border-radius:10px;background:#bbb;position:relative;transition:.2s}
-.schalter i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
-.schalter.an i{background:var(--gruen)}
-.schalter.an i::after{left:16px}
 .anz{font-size:.82rem;color:var(--grau)}
 .leer{color:var(--grau);text-align:center;padding:30px 10px}
 .tag{background:var(--karte);border:1px solid var(--linie);border-radius:14px;margin-bottom:14px;overflow:hidden}
@@ -62,12 +58,23 @@ main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90p
 .mz{padding:10px 14px;border-top:1px solid var(--linie);cursor:pointer}
 .mz:active{background:var(--gruen-hell)}
 .mzkopf{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--grau);text-transform:uppercase;letter-spacing:.03em}
+.rechtsoben{display:flex;align-items:center;gap:4px}
+.griff{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;font-size:1.3rem;line-height:1;color:var(--grau);padding:6px 4px 6px 10px;margin:-6px -6px -6px 0}
+.mz.zieht{background:var(--gruen-hell);box-shadow:0 4px 14px rgba(0,0,0,.18);position:relative;z-index:2}
 .pers{text-transform:none;letter-spacing:0;font-size:.85rem;background:var(--hg);border-radius:8px;padding:1px 8px}
 .gericht{font-weight:600;font-size:1.05rem;margin:2px 0}
+.mzkoerper{display:grid;grid-template-columns:1fr;gap:10px}
+.mzkoerper.zwei{grid-template-columns:minmax(0,1fr) minmax(0,38%)}
+.getr{border-left:1px solid var(--linie);padding-left:10px;font-size:.9rem}
+.getr .sptitel{font-size:.72rem;color:var(--grau);text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
+.getr ul{list-style:none;margin:0;padding:0}
+.getr li{margin:1px 0}
+.getr .menge{color:var(--grau);white-space:nowrap}
+.getr li{overflow-wrap:anywhere}
 .gzeile{display:flex;align-items:center;gap:8px}
 .gzeile .gericht{flex:1}
 .zut+.gzeile{margin-top:10px}
-.aufklapp{flex:none;border:1px solid var(--linie);background:var(--hg);border-radius:14px;padding:4px 10px;font-size:.8rem;color:var(--grau);white-space:nowrap}
+.aufklapp{flex:none;border:1px solid var(--linie);background:var(--hg);border-radius:14px;padding:3px 9px;font-size:.78rem;color:var(--grau);white-space:nowrap}
 .namen{font-size:.82rem;color:var(--grau)}
 .zut{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:1px;font-size:.92rem}
 .zut li{display:contents}
@@ -155,7 +162,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
     Tipp: Unter ⚙︎ die Personen im Haushalt eintragen. Dann lassen sie sich bei jeder Mahlzeit an- und abwählen.<br>
     <button class="btn klein" id="btnTippEinst">Personen eintragen</button>
   </div>
-  <div class="ansicht"><span id="frueher"></span><button class="schalter" id="btnZutaten" aria-pressed="true"><i></i>Zutaten</button></div>
+  <div class="ansicht"><span id="frueher"></span></div>
   <div id="tage"></div>
   <button id="btnTagNeu" class="gross">+ Tag hinzufügen</button>
 </main>
@@ -165,10 +172,11 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
   <div class="dlgkopf"><h2 id="mzTitel">Mahlzeit</h2><button class="btn klein" data-schliessen>✕</button></div>
   <div class="dlginhalt">
     <div class="feld"><label for="mzTag">Tag</label><select id="mzTag"></select></div>
-    <div class="zeile">
-      <div class="feld"><label for="mzArt">Mahlzeit</label><select id="mzArt"></select></div>
+    <div class="zeile" style="margin-bottom:-4px">
+      <div class="feld"><label for="mzArt">Mahlzeit</label><input id="mzArt" list="artenListe" autocomplete="off" placeholder="z. B. Brunch"><datalist id="artenListe"></datalist></div>
       <div class="feld" style="flex:0 0 110px"><label for="mzZeit">Uhrzeit</label><input type="time" id="mzZeit"></div>
     </div>
+    <div class="chips" id="mzArtChips" style="margin-bottom:14px"></div>
     <div class="feld">
       <span class="feldtitel">Wer isst mit?</span>
       <div class="chips" id="mzPersChips"></div>
@@ -189,6 +197,8 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <div class="skalbox"><button type="button" class="btn klein" id="mzGerichtNeu">+ weiteres Gericht</button></div>
       <p class="hinweis">Eine Zutat pro Zeile: Menge, Einheit, Zutat. Ohne Menge geht auch („Salz“). Mehrere Gerichte z. B. für Suppe, Hauptgang und Nachtisch.</p>
     </div>
+    <div class="feld"><label for="mzGetr">Getränke</label>
+      <textarea id="mzGetr" rows="3" placeholder="Ein Getränk pro Zeile, z. B.&#10;1 l Apfelsaft&#10;2 Flaschen Sprudel"></textarea></div>
     <div class="feld"><label for="mzNotiz">Notiz</label><textarea id="mzNotiz" rows="2" placeholder="z. B. Rezept S. 42, vegetarische Variante für …"></textarea></div>
   </div>
   <div class="dlgfuss">
@@ -276,16 +286,18 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li><b>+ Tag hinzufügen</b> legt den nächsten Tag an (am Anfang heute, danach immer der Tag nach dem letzten).</li>
         <li>Auf das <b>Datum</b> tippen, um es zu ändern. Die Tage stehen immer nach Datum sortiert.</li>
         <li><b>⋯</b> am Tag: Tag kopieren (als nächsten Tag), Markierung „übertragen“ ändern, Tag löschen.</li>
-        <li><b>Zutaten</b> (Schalter oben rechts) blendet alle Zutaten und Notizen aus oder ein, für eine schnelle Übersicht. Mit <b>▸ 3 Zutaten</b> neben einem Gericht klappst du nur dessen Zutaten auf oder zu.</li>
+        <li>Die <b>Zutaten</b> sind zugeklappt, damit der Plan übersichtlich bleibt. <b>▸ 3 Zutaten</b> neben einem Gericht klappt sie auf und wieder zu.</li>
         <li>Vergangene Tage werden ausgeblendet („Frühere Tage anzeigen“ holt sie zurück).</li>
       </ul>
       <h3>Mahlzeiten</h3>
       <ul>
-        <li><b>+ Mahlzeit</b> am Tag: Mahlzeit wählen (Frühstück, Mittagessen …), wahlweise eine Uhrzeit, Personen wählen, Gericht und Zutaten schreiben. Mit <b>+ weiteres Gericht</b> lassen sich mehrere Gerichte eintragen (z. B. Suppe, Hauptgang, Nachtisch), jedes mit eigenen Zutaten.</li>
+        <li><b>+ Mahlzeit</b> am Tag: Mahlzeit antippen (Frühstück, Mittagessen …) oder frei eintragen (z. B. „Brunch“, „Grillabend“), das wird der Titel der Mahlzeit; wahlweise eine Uhrzeit, Personen wählen, Gericht und Zutaten schreiben. Mit <b>+ weiteres Gericht</b> lassen sich mehrere Gerichte eintragen (z. B. Suppe, Hauptgang, Nachtisch), jedes mit eigenen Zutaten.</li>
         <li><b>Personen:</b> Die Personen aus ⚙︎ an- oder abtippen, dazu Gäste mit + und −.</li>
         <li><b>Zutaten:</b> eine pro Zeile, z. B. „500 g Hackfleisch“, „1/2 TL Salz“, „2 Zwiebeln“.</li>
         <li>Ändert sich die Personenzahl, bietet die App an, die Mengen <b>umzurechnen</b>.</li>
-        <li>Mit Uhrzeit stehen die Mahlzeiten eines Tages nach der Zeit sortiert, sonst in der Reihenfolge aus ⚙︎.</li>
+        <li><b>Getränke</b> stehen rechts neben dem Essen. Sie werden wie Zutaten eingetragen (z. B. „2 l Apfelsaft“), bei geänderter Personenzahl mit umgerechnet und kommen mit auf die Einkaufsliste.</li>
+        <li><b>Reihenfolge:</b> Mahlzeit am Griff <b>⠿</b> (rechts oben) festhalten und nach oben oder unten ziehen. Danach gilt an diesem Tag deine Reihenfolge; neue Mahlzeiten werden nach Uhrzeit dazwischen einsortiert. Zurück zur Sortierung nach Uhrzeit: ⋯ am Tag.</li>
+        <li>Ohne eigene Reihenfolge stehen die Mahlzeiten eines Tages nach Uhrzeit sortiert. Ohne Uhrzeit nimmt die App eine übliche Zeit an (Frühstück morgens, Mittagessen mittags, Kaffee am Nachmittag, Abendessen abends).</li>
         <li>Mahlzeit antippen = bearbeiten. Über „Tag“ lässt sie sich auf einen anderen Tag verschieben.</li>
         <li><b>Gerichte-Sammlung:</b> Jedes gespeicherte Gericht wird gemerkt. Beim nächsten Mal den Namen tippen, die Zutaten werden passend zur Personenzahl übernommen.</li>
       </ul>
@@ -343,7 +355,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
 const WT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -356,14 +368,14 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 /* ---------- Daten ---------- */
 function leer() {
   return { v: 1, tage: [], personen: [], arten: ['Frühstück','Mittagessen','Abendessen'], gerichte: {},
-           einst: { kurzbefehl: 'Zur Einkaufsliste', format: 'menge', frueherZeigen: false, zutatenZeigen: true } };
+           einst: { kurzbefehl: 'Zur Einkaufsliste', format: 'menge', frueherZeigen: false } };
 }
 function normalisiere(x) {
   const d = Object.assign(leer(), x);
   d.einst = Object.assign(leer().einst, x.einst || {});
-  d.tage = (d.tage || []).map(t => ({ id: t.id || uid(), datum: t.datum, uebertragen: !!t.uebertragen,
+  d.tage = (d.tage || []).map(t => ({ id: t.id || uid(), datum: t.datum, uebertragen: !!t.uebertragen, manuell: !!t.manuell,
     mahlzeiten: (t.mahlzeiten || []).map(m => {
-      const n = Object.assign({ id: uid(), art: '', zeit: '', personen: [], gaeste: 0, notiz: '' }, m);
+      const n = Object.assign({ id: uid(), art: '', zeit: '', personen: [], gaeste: 0, getraenke: '', notiz: '' }, m);
       if (!Array.isArray(n.gerichte)) n.gerichte = (m.gericht || m.zutaten) ? [{ name: m.gericht || '', zutaten: m.zutaten || '' }] : [];
       delete n.gericht; delete n.zutaten;
       return n; }) }));
@@ -395,7 +407,14 @@ function naechstesDatum() {
 }
 const sortiereTage = () => D.tage.sort((a, b) => a.datum.localeCompare(b.datum));
 const tagVon = id => D.tage.find(t => t.id === id);
-const mzSort = (a, b) => (a.zeit && b.zeit && a.zeit !== b.zeit) ? a.zeit.localeCompare(b.zeit) : (artIdx(a.art) - artIdx(b.art) || (a.zeit || '').localeCompare(b.zeit || ''));
+const UEBLICH = [['frühstück','07:30'],['brunch','10:30'],['vesper','16:30'],['mittag','12:30'],['kaffee','15:30'],['kuchen','15:30'],['abend','18:30'],['nachtisch','20:00'],['snack','16:00']];
+function sortZeit(m) {
+  if (m.zeit) return m.zeit;
+  const a = (m.art || '').toLowerCase(), u = UEBLICH.find(([w]) => a.includes(w));
+  if (u) return u[1];
+  const i = artIdx(m.art); return i < 99 ? String(8 + i * 4).padStart(2, '0') + ':00' : '24:00';
+}
+const mzSort = (a, b) => sortZeit(a).localeCompare(sortZeit(b));
 const artIdx = a => { const i = D.arten.indexOf(a); return i < 0 ? 99 : i; };
 const anzahl = m => (m.personen ? m.personen.length : 0) + (m.gaeste || 0);
 
@@ -405,8 +424,9 @@ const EINHEITEN = { g:['g','gr','gramm'], kg:['kg'], mg:['mg'], ml:['ml'], cl:['
   Stk:['stk','stk.','stück'], Bund:['bund'], Dose:['dose','dosen'], 'Pck.':['pck','pck.','pk','pkg','packung','packungen','päckchen'],
   Becher:['becher'], Zehe:['zehe','zehen'], Scheibe:['scheibe','scheiben'], Tasse:['tasse','tassen'], Glas:['glas','gläser'],
   Flasche:['flasche','flaschen'], Kopf:['kopf','köpfe'], Beutel:['beutel'], Handvoll:['handvoll'], Zweig:['zweig','zweige'],
-  Würfel:['würfel'], Tüte:['tüte','tüten'], Netz:['netz'], Kugel:['kugel','kugeln'] };
+  Würfel:['würfel'], Tüte:['tüte','tüten'], Netz:['netz'], Kasten:['kasten','kästen','kiste','kisten'], Tetrapak:['tetrapak','tetrapack'], Kugel:['kugel','kugeln'] };
 const EINH = {}; for (const [k, v] of Object.entries(EINHEITEN)) v.forEach(x => EINH[x] = k);
+const MEHRZAHL = { Flasche:'Flaschen', Dose:'Dosen', Zehe:'Zehen', Scheibe:'Scheiben', Tasse:'Tassen', Kugel:'Kugeln', Tüte:'Tüten', Glas:'Gläser', Kopf:'Köpfe', Zweig:'Zweige', Prise:'Prisen', Kasten:'Kästen', Packung:'Packungen' };
 const BASIS = { kg:['g',1000], mg:['g',0.001], l:['ml',1000], cl:['ml',10], dl:['ml',100] };
 const BRUCH = { '½':.5, '¼':.25, '¾':.75, '⅓':1/3, '⅔':2/3, '⅛':.125 };
 
@@ -441,6 +461,7 @@ function mengeText(menge, einheit) {
   if (e === 'g' && m >= 1000) { m /= 1000; e = 'kg'; }
   else if (e === 'ml' && m >= 1000) { m /= 1000; e = 'l'; }
   if ((e === 'g' || e === 'ml') && m >= 10) m = Math.round(m);
+  if (m > 1 && MEHRZAHL[e]) e = MEHRZAHL[e];
   return zahlText(m) + (e ? ' ' + e : '');
 }
 function runden(m, e) {
@@ -467,7 +488,8 @@ function sammle(tagIds) {
   for (const t of D.tage) {
     if (!tagIds.has(t.id)) continue;
     for (const mz of t.mahlzeiten) {
-      for (const g of mz.gerichte) {
+      const quellen = [...mz.gerichte, { name: 'Getränke ' + mz.art, zutaten: mz.getraenke || '' }];
+      for (const g of quellen) {
       const quelle = WT[ausIso(t.datum).getDay()] + ' ' + (g.name || mz.art);
       for (const z of (g.zutaten || '').split('\n')) {
         const p = parseZeile(z); if (!p || !p.name) continue;
@@ -502,8 +524,6 @@ function render() {
   const frueh = D.tage.filter(t => t.datum < h);
   const zeige = D.einst.frueherZeigen ? D.tage : D.tage.filter(t => t.datum >= h);
   $('#tippPersonen').hidden = D.personen.length > 0;
-  const zz = D.einst.zutatenZeigen !== false;
-  $('#btnZutaten').classList.toggle('an', zz); $('#btnZutaten').setAttribute('aria-pressed', zz);
   $('#frueher').innerHTML = frueh.length
     ? `<button class="link" data-aktion="frueher">${D.einst.frueherZeigen ? 'Frühere Tage ausblenden' : 'Frühere Tage anzeigen (' + frueh.length + ')'}</button>` : '';
   $('#tage').innerHTML = zeige.length ? zeige.map(tagHtml).join('')
@@ -513,7 +533,7 @@ function render() {
 }
 function tagHtml(t) {
   const h = heute();
-  const ms = [...t.mahlzeiten].sort(mzSort);
+  const ms = t.manuell ? t.mahlzeiten : [...t.mahlzeiten].sort(mzSort);
   return `<section class="tag${t.datum < h ? ' vergangen' : ''}${t.datum === h ? ' heute' : ''}" data-tag="${t.id}">
     <div class="tagkopf">
       <label class="datum"><span>${esc(datumText(t.datum, true))}</span>${t.datum === h ? '<em>heute</em>' : ''}
@@ -525,24 +545,25 @@ function tagHtml(t) {
     <button class="mzneu" data-aktion="mzneu">+ Mahlzeit</button>
   </section>`;
 }
-const UMGESCHALTET = new Set(); // einzeln auf-/zugeklappte Gerichte (nur bis zum Schließen der App)
+const OFFEN = new Set(); // aufgeklappte Gerichte (nur bis zum Schließen der App)
 function mzHtml(m) {
   const gs = m.gerichte || [], mehrere = gs.length > 1;
   const zutVon = g => (g.zutaten || '').split('\n').map(parseZeile).filter(Boolean);
   const namen = (m.personen || []).map(id => (D.personen.find(p => p.id === id) || {}).name).filter(Boolean);
-  const zeigeZut = D.einst.zutatenZeigen !== false;
   const persText = namen.length ? namen.join(', ') + (m.gaeste ? ' + ' + m.gaeste : '') : '';
   const liste = zs => zs.length ? `<ul class="zut">${zs.map(p => `<li><span class="menge">${esc(mengeText(p.menge, p.einheit))}</span><span>${esc(p.name)}</span></li>`).join('')}</ul>` : '';
   const gerichteHtml = (gs.length ? gs : [{ name: '', zutaten: '' }]).map((g, i) => {
-    const zs = zutVon(g), k = m.id + ':' + i, offen = zeigeZut !== UMGESCHALTET.has(k);
+    const zs = zutVon(g), k = m.id + ':' + i, offen = OFFEN.has(k);
     return `<div class="gzeile"><div class="gericht">${esc(g.name || (mehrere ? 'Ohne Namen' : '—'))}</div>${zs.length
       ? `<button class="aufklapp" data-aktion="aufklapp" data-k="${k}" aria-expanded="${offen}">${offen ? '▾' : '▸'} ${zs.length} ${zs.length === 1 ? 'Zutat' : 'Zutaten'}</button>` : ''}</div>${offen ? liste(zs) : ''}`;
   }).join('');
   return `<div class="mz" data-aktion="mzedit" data-mz="${m.id}">
-    <div class="mzkopf"><span class="art">${esc(m.art)}${m.zeit ? `<span class="uhr">${esc(m.zeit)} Uhr</span>` : ''}</span><span class="pers">👤 ${anzahl(m)}</span></div>
-    ${gerichteHtml}
+    <div class="mzkopf"><span class="art">${esc(m.art)}${m.zeit ? `<span class="uhr">${esc(m.zeit)} Uhr</span>` : ''}</span><span class="rechtsoben"><span class="pers">👤 ${anzahl(m)}</span><span class="griff" data-griff aria-label="Verschieben" title="Zum Verschieben ziehen">⠿</span></span></div>
+    ${(() => { const gt = (m.getraenke || '').split('\n').map(parseZeile).filter(Boolean);
+      const sp = gt.length ? `<div class="getr"><div class="sptitel">Getränke</div><ul>${gt.map(p => `<li>${p.menge != null ? `<span class="menge">${esc(mengeText(p.menge, p.einheit))}</span> ` : ''}${esc(p.name)}</li>`).join('')}</ul></div>` : '';
+      return `<div class="mzkoerper${sp ? ' zwei' : ''}"><div>${gerichteHtml}</div>${sp}</div>`; })()}
     ${persText ? `<div class="namen">${esc(persText)}</div>` : ''}
-    ${zeigeZut && m.notiz ? `<div class="notiz">${esc(m.notiz)}</div>` : ''}
+    ${m.notiz ? `<div class="notiz">${esc(m.notiz)}</div>` : ''}
   </div>`;
 }
 function tagHinzu() {
@@ -553,16 +574,16 @@ function tagHinzu() {
 }
 
 $('#btnTagNeu').onclick = tagHinzu;
-$('#btnZutaten').onclick = () => { UMGESCHALTET.clear(); D.einst.zutatenZeigen = D.einst.zutatenZeigen === false; speichern(); render(); };
 $('#frueher').onclick = e => { if (e.target.closest('[data-aktion="frueher"]')) { D.einst.frueherZeigen = !D.einst.frueherZeigen; speichern(); render(); } };
 $('#tage').addEventListener('click', e => {
+  if (e.target.closest('[data-griff]')) return;
   const a = e.target.closest('[data-aktion]'); if (!a) return;
   const t = tagVon(a.closest('[data-tag]').dataset.tag);
   const art = a.dataset.aktion;
   if (art === 'mzneu') oeffneMz(t.id, null);
   else if (art === 'mzedit') oeffneMz(t.id, a.dataset.mz);
   else if (art === 'tagmenu') tagMenu(t);
-  else if (art === 'aufklapp') { const k = a.dataset.k; UMGESCHALTET.has(k) ? UMGESCHALTET.delete(k) : UMGESCHALTET.add(k); render(); }
+  else if (art === 'aufklapp') { const k = a.dataset.k; OFFEN.has(k) ? OFFEN.delete(k) : OFFEN.add(k); render(); }
   else if (art === 'datum' && a.showPicker) { try { a.showPicker(); } catch (_) {} }
 });
 $('#tage').addEventListener('change', e => {
@@ -572,12 +593,44 @@ $('#tage').addEventListener('change', e => {
   if (D.tage.some(x => x !== t && x.datum === neu)) { toast('Diesen Tag gibt es schon'); render(); return; }
   t.datum = neu; speichern(); render();
 });
+/* Mahlzeiten innerhalb eines Tages verschieben */
+let ZIEH = null;
+$('#tage').addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-griff]'); if (!g) return;
+  e.preventDefault();
+  const el = g.closest('.mz');
+  ZIEH = { el, sec: el.closest('[data-tag]'), id: e.pointerId };
+  el.classList.add('zieht');
+  try { g.setPointerCapture(e.pointerId); } catch (_) {}
+});
+document.addEventListener('pointermove', e => {
+  if (!ZIEH || e.pointerId !== ZIEH.id) return;
+  e.preventDefault();
+  const el = ZIEH.el, y = e.clientY;
+  let vor = el.previousElementSibling, nach = el.nextElementSibling;
+  if (vor && vor.classList.contains('mz')) { const r = vor.getBoundingClientRect(); if (y < r.top + r.height / 2) { el.parentNode.insertBefore(el, vor); return; } }
+  if (nach && nach.classList.contains('mz')) { const r = nach.getBoundingClientRect(); if (y > r.top + r.height / 2) el.parentNode.insertBefore(nach, el); }
+}, { passive: false });
+function ziehEnde(e) {
+  if (!ZIEH || e.pointerId !== ZIEH.id) return;
+  const { el, sec } = ZIEH; ZIEH = null; el.classList.remove('zieht');
+  const t = tagVon(sec.dataset.tag);
+  const reihe = [...sec.querySelectorAll('.mz')].map(x => x.dataset.mz);
+  const vorher = (t.manuell ? t.mahlzeiten : [...t.mahlzeiten].sort(mzSort)).map(m => m.id).join();
+  if (reihe.join() === vorher) return;
+  t.mahlzeiten = reihe.map(id => t.mahlzeiten.find(m => m.id === id));
+  t.manuell = true; speichern(); render();
+}
+document.addEventListener('pointerup', ziehEnde);
+document.addEventListener('pointercancel', ziehEnde);
+
 function tagMenu(t) {
   aktionen(datumText(t.datum, true), [
     { text: 'Tag kopieren (als nächsten Tag)', fn: () => {
-        const k = { id: uid(), datum: naechstesDatum(), uebertragen: false,
+        const k = { id: uid(), datum: naechstesDatum(), uebertragen: false, manuell: t.manuell,
           mahlzeiten: t.mahlzeiten.map(m => Object.assign({}, m, { id: uid(), personen: [...m.personen], gerichte: m.gerichte.map(g => ({ ...g })) })) };
         D.tage.push(k); speichern(); render(); toast('Kopiert nach ' + datumText(k.datum, true)); } },
+    ...(t.manuell ? [{ text: 'Reihenfolge wieder nach Uhrzeit', fn: () => { t.manuell = false; speichern(); render(); } }] : []),
     t.uebertragen
       ? { text: 'Markierung „übertragen“ entfernen', fn: () => { t.uebertragen = false; speichern(); render(); } }
       : { text: 'Als „übertragen“ markieren', fn: () => { t.uebertragen = true; speichern(); render(); } },
@@ -601,18 +654,26 @@ function oeffneMz(tagId, mzId) {
          gaeste: m ? (m.gaeste || 0) : (D.personen.length ? 0 : 2), basis: m ? (m.basis || anzahl(m)) : null };
   $('#mzTitel').textContent = m ? 'Mahlzeit bearbeiten' : 'Neue Mahlzeit';
   $('#mzTag').innerHTML = D.tage.map(x => `<option value="${x.id}"${x.id === tagId ? ' selected' : ''}>${esc(datumText(x.datum, true))}</option>`).join('');
-  const arten = [...D.arten]; if (m && m.art && !arten.includes(m.art)) arten.push(m.art);
-  const gewaehlt = m ? m.art : naechsteArt(t);
-  $('#mzArt').innerHTML = arten.map(a => `<option${a === gewaehlt ? ' selected' : ''}>${esc(a)}</option>`).join('');
+  $('#mzArt').value = m ? m.art : naechsteArt(t);
+  const eigene = new Set(); D.tage.forEach(x => x.mahlzeiten.forEach(y => { if (y.art && !D.arten.includes(y.art)) eigene.add(y.art); }));
+  $('#artenListe').innerHTML = [...D.arten, ...eigene].map(a => `<option value="${esc(a)}">`).join('');
+  zeigeArtChips();
   $('#gerichteListe').innerHTML = Object.values(D.gerichte).map(g => `<option value="${esc(g.name)}">`).join('');
   $('#mzZeit').value = m ? (m.zeit || '') : '';
   zeigeGerichte(m && m.gerichte.length ? m.gerichte : [{ name: '', zutaten: '' }]);
+  $('#mzGetr').value = m ? (m.getraenke || '') : '';
   $('#mzNotiz').value = m ? m.notiz : '';
   $('#mzLoeschen').hidden = !m;
   renderPers();
   $('#dlgMahlzeit').showModal();
   $('#dlgMahlzeit').scrollTop = 0;
 }
+function zeigeArtChips() {
+  const akt = $('#mzArt').value.trim();
+  $('#mzArtChips').innerHTML = D.arten.map(a => `<button type="button" class="chip${a === akt ? ' an' : ''}" data-art="${esc(a)}">${esc(a)}</button>`).join('');
+}
+$('#mzArtChips').onclick = e => { const b = e.target.closest('[data-art]'); if (!b) return; $('#mzArt').value = b.dataset.art; zeigeArtChips(); };
+$('#mzArt').addEventListener('input', zeigeArtChips);
 function renderPers() {
   $('#mzPersChips').innerHTML = D.personen.map(p => `<button type="button" class="chip${MZ.personen.has(p.id) ? ' an' : ''}" data-p="${p.id}">${esc(p.name)}</button>`).join('');
   $('#mzPersChips').hidden = !D.personen.length;
@@ -623,7 +684,7 @@ function renderPers() {
   pruefeSkal();
 }
 function pruefeSkal() {
-  const n = anzahlMZ(), hat = leseGerichte().some(g => g.zutaten.trim());
+  const n = anzahlMZ(), hat = leseGerichte().some(g => g.zutaten.trim()) || !!$('#mzGetr').value.trim();
   const offen = hat && MZ.basis && n && MZ.basis !== n;
   $('#mzSkalBox').hidden = !offen;
   if (offen) $('#mzSkal').textContent = `Mengen von ${MZ.basis} auf ${n} Personen umrechnen`;
@@ -659,9 +720,10 @@ $('#mzMinus').onclick = () => { if (MZ.gaeste > 0) { MZ.gaeste--; renderPers(); 
 $('#mzPlus').onclick = () => { MZ.gaeste++; renderPers(); };
 $('#mzSkal').onclick = () => {
   const n = anzahlMZ(), f = n / MZ.basis;
-  document.querySelectorAll('#mzGerichte .gzut').forEach(t => t.value = skaliere(t.value, f));
+  document.querySelectorAll('#mzGerichte .gzut, #mzGetr').forEach(t => t.value = skaliere(t.value, f));
   MZ.basis = n; pruefeSkal(); toast('Mengen umgerechnet – bitte kurz prüfen');
 };
+$('#mzGetr').addEventListener('input', () => { if (!MZ.basis) MZ.basis = anzahlMZ() || null; pruefeSkal(); });
 $('#mzPasst').onclick = () => { MZ.basis = anzahlMZ(); pruefeSkal(); };
 $('#mzGerichtNeu').onclick = () => {
   $('#mzGerichte').insertAdjacentHTML('beforeend', blockHtml({ name: '', zutaten: '' }));
@@ -674,7 +736,7 @@ function uebernehme(b, g) {
   const n = anzahlMZ() || g.basis;
   // Basis der Mahlzeit: andere Gerichte mit Zutaten vorher auf die aktuelle Personenzahl bringen
   if (MZ.basis && MZ.basis !== n) {
-    document.querySelectorAll('#mzGerichte .gzut').forEach(t => { if (t !== b.querySelector('.gzut') && t.value.trim()) t.value = skaliere(t.value, n / MZ.basis); });
+    document.querySelectorAll('#mzGerichte .gzut, #mzGetr').forEach(t => { if (t !== b.querySelector('.gzut') && t.value.trim()) t.value = skaliere(t.value, n / MZ.basis); });
   }
   b.querySelector('.gzut').value = g.basis && n !== g.basis ? skaliere(g.zutaten, n / g.basis) : g.zutaten;
   MZ.basis = n; b.dataset.uebernommen = b.querySelector('.gname').value.trim().toLowerCase();
@@ -703,16 +765,23 @@ $('#mzGerichte').addEventListener('click', e => {
   }
 });
 $('#mzSpeichern').onclick = () => {
-  const art = $('#mzArt').value, notiz = $('#mzNotiz').value.trim();
+  const art = $('#mzArt').value.trim() || 'Mahlzeit', notiz = $('#mzNotiz').value.trim();
   const gerichte = leseGerichte().filter(g => g.name || g.zutaten);
-  if (!gerichte.length) { toast('Bitte ein Gericht oder Zutaten eintragen'); return; }
+  const getraenke = $('#mzGetr').value.split('\n').map(z => z.trim()).filter(Boolean).join('\n');
+  if (!gerichte.length && !getraenke) { toast('Bitte ein Gericht, Zutaten oder Getränke eintragen'); return; }
   const neuTag = tagVon($('#mzTag').value), altTag = tagVon(MZ.tagId);
   let m;
   if (MZ.id) {
     m = altTag.mahlzeiten.find(x => x.id === MZ.id);
     if (neuTag !== altTag) { altTag.mahlzeiten = altTag.mahlzeiten.filter(x => x !== m); neuTag.mahlzeiten.push(m); }
   } else { m = { id: uid() }; neuTag.mahlzeiten.push(m); }
-  Object.assign(m, { art, zeit: $('#mzZeit').value, gerichte, personen: [...MZ.personen], gaeste: MZ.gaeste, notiz, basis: MZ.basis || anzahlMZ() });
+  const neuEinsortieren = !MZ.id || neuTag !== altTag;
+  Object.assign(m, { art, zeit: $('#mzZeit').value, gerichte, getraenke, personen: [...MZ.personen], gaeste: MZ.gaeste, notiz, basis: MZ.basis || anzahlMZ() });
+  if (neuEinsortieren && neuTag.manuell) {
+    neuTag.mahlzeiten = neuTag.mahlzeiten.filter(x => x !== m);
+    let i = 0; neuTag.mahlzeiten.forEach((x, k) => { if (sortZeit(x) <= sortZeit(m)) i = k + 1; });
+    neuTag.mahlzeiten.splice(i, 0, m);
+  }
   gerichte.forEach(g => { if (g.name && g.zutaten) D.gerichte[g.name.toLowerCase()] = { name: g.name, zutaten: g.zutaten, basis: m.basis }; });
   speichern(); render(); $('#dlgMahlzeit').close();
   if (neuTag.uebertragen) toast('Hinweis: Dieser Tag wurde schon an die Einkaufsliste übertragen');
