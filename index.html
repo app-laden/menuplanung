@@ -48,6 +48,10 @@ html.ios #kopf{padding-top:calc(34px + var(--sat))}
 .ekliste li{display:flex;align-items:center}
 .ekliste li label{flex:1}
 .ekliste li.erledigt .txt{text-decoration:line-through;color:var(--grau)}
+.ekliste li.vorhanden .txt{font-style:italic;color:var(--grau);opacity:.55}
+.ekliste li.vorhanden input{opacity:.4}
+.liknopf.vorh{opacity:.35;filter:grayscale(1)}
+.liknopf.vorh.an{opacity:1;filter:none;background:var(--gruen-hell);border-radius:10px}
 .qr{background:#fff;padding:8px;border-radius:12px;max-width:280px;margin:0 auto 10px}
 .qr svg{display:block;width:100%;height:auto}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;text-align:center;word-break:break-all;background:var(--hg);border-radius:10px;padding:10px;margin:6px 0}
@@ -257,11 +261,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
     </details>
     <div class="zrow" style="margin:10px 0 6px"><input id="liNeu" class="zwas" placeholder="Was" autocomplete="off" enterkeyhint="done"><input id="liMenge" class="zmenge" inputmode="decimal" placeholder="Menge" enterkeyhint="done"><select id="liEinh" class="zeinh"></select><button class="btn" id="liAdd" style="flex:none;padding:8px 12px" aria-label="Hinzufügen">＋</button></div>
     <ul class="ekliste dick" id="liOffen"></ul>
-    <div id="liErledigtBox">
-      <div class="feldtitel" style="margin-top:14px" id="liErlTitel">Erledigt</div>
-      <ul class="ekliste" id="liErledigt"></ul>
-      <button class="btn klein" id="liAufraeumen" style="margin-top:8px">Erledigte entfernen</button>
-    </div>
+    <div id="liErledigtBox"><button class="btn klein" id="liAufraeumen" style="margin-top:12px">Aufräumen (Gekauftes und Vorhandenes entfernen)</button></div>
   </div>
   <div class="seitenfuss">
     <button class="btn" id="liListeMenu">⋯ Liste</button>
@@ -355,10 +355,12 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li><b>🛒</b> oben wechselt auf die Seite <b>Einkauf</b> mit den Einkaufslisten; die Zahl zeigt alle offenen Artikel. <b>📅 Plan</b> führt zurück. Die App öffnet sich mit der Seite, die zuletzt offen war.</li>
         <li>Oben stehen die Listen: <b>Supermarkt</b>, Markt, Drogerie, Apotheke … Mit <b>＋</b> legst du weitere an, über <b>⋯ Liste</b> lassen sie sich umbenennen oder löschen (außer Supermarkt).</li>
         <li><b>Aus dem Plan:</b> Tage antippen (🛒), deren Zutaten gekauft werden sollen. Die Zutaten erscheinen automatisch in „Supermarkt“, zusammengezählt und <b>jede nur einmal</b> (Markierung <span class="planmarke">Plan</span>). Ändert sich eine Mahlzeit, ändert sich die Menge mit. Tage lassen sich auch über ⋯ am Tag markieren.</li>
-        <li><b>⇄</b> verschiebt einen Artikel in eine andere Liste; er bleibt dort, auch wenn sich die Menge ändert.</li>
-        <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste. ✕ löscht sie.</li>
-        <li><b>Beim Einkaufen</b> abhaken. Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
-        <li>„Erledigte entfernen“ räumt die Liste auf. „Als Text …“ gibt die offenen Artikel der Liste weiter.</li>
+        <li><b>Links abhaken</b> = gekauft: der Artikel wird durchgestrichen und bleibt stehen.</li>
+        <li><b>🏠 rechts</b> = schon vorhanden, muss nicht gekauft werden: der Artikel wird kursiv und grau. Nochmal antippen hebt es auf.</li>
+        <li>Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
+        <li><b>⋯</b> am Artikel: in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen (nur eigene Artikel).</li>
+        <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste.</li>
+        <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste. „Als Text …“ gibt die offenen Artikel weiter.</li>
       </ul>
       <h3>Mit anderen teilen (👥)</h3>
       <ol>
@@ -368,7 +370,8 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       </ol>
       <p>Danach sehen alle Geräte dasselbe: Tage, Mahlzeiten, Personen, Gerichte-Sammlung und Einkaufslisten. Änderungen kommen nach wenigen Sekunden an. Ohne Internet arbeitet die App normal weiter und gleicht später ab. Ändern zwei Geräte gleichzeitig, bleiben beide Änderungen erhalten; nur wenn beide denselben Eintrag ändern, gilt die neuere.</p>
       <p>Der Punkt am 👥-Knopf: grün = abgeglichen, blinkt = läuft, orange = gerade kein Abgleich möglich.</p>
-      <p class="hinweis">Den Code nur Leuten geben, die mitplanen sollen. Ein Gerät lässt sich nicht von außen entfernen; im Zweifel eine neue gemeinsame Planung anlegen.</p>
+      <p><b>Beenden:</b> 👥 → „Nur dieses Gerät abmelden“ trennt nur dieses Gerät. „Gemeinsame Planung für alle beenden“ löscht die Daten im Internet (mit zwei Sicherheitsfragen); alle anderen Geräte trennen sich beim nächsten Öffnen selbst. Die Einträge bleiben auf jedem Gerät als eigene Kopie.</p>
+      <p class="hinweis">Den Code nur Leuten geben, die mitplanen sollen. Ein einzelnes Gerät lässt sich nicht von außen entfernen; dann die gemeinsame Planung für alle beenden und eine neue anlegen.</p>
     </section>
     <section data-seite="inst" hidden>
       <h3>Adresse</h3>
@@ -404,7 +407,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.4.0';
+const VERSION = '0.5.1';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -437,7 +440,7 @@ function normalisiere(x) {
       delete n.gericht; delete n.zutaten;
       return n; }) }));
   d.liste = (Array.isArray(d.liste) ? d.liste : []).map(i => { const z = zutatenListe([i])[0] || { name: i.name || '', menge: null, einheit: '' };
-    return Object.assign({ id: uid(), erledigt: false, quellen: [], liste: 'supermarkt' }, i, z); });
+    return Object.assign({ id: uid(), erledigt: false, vorhanden: false, quellen: [], liste: 'supermarkt' }, i, z); });
   d.gerichte = Object.fromEntries(Object.entries(d.gerichte || {}).map(([k, g]) => [k, Object.assign({}, g, { zutaten: zutatenListe(g.zutaten) })]));
   d.listen = Array.isArray(x.listen) ? x.listen.map(l => ({ ...l })) : STANDARD_LISTEN.map(l => ({ ...l }));
   supermarktSichern(d);
@@ -1028,15 +1031,20 @@ const listeDa = id => D.listen.some(l => l.id === id) ? id : 'supermarkt';
 function planArtikel() {
   const ids = new Set(D.tage.filter(t => t.einkauf).map(t => t.id));
   return sammle(ids).map(i => {
-    const st = D.planStatus[i.key] || {}, g = st.gekauft || {};
-    let offen = i.menge == null ? null : 0, fertig = true;
+    const st = D.planStatus[i.key] || {}, g = st.gekauft || {}, v = st.vorhanden || {};
+    let offen = i.menge == null ? null : 0, gedeckt = true, gekauft = false, da = false;
     for (const [mid, m] of Object.entries(i.beitraege)) {
-      const b = g[mid];
-      if (m == null) { if (b === undefined) fertig = false; }
-      else { const rest = m - (typeof b === 'number' ? b : 0); if (rest > 1e-6) { fertig = false; offen += rest; } }
+      if (m == null) {
+        if (g[mid] !== undefined) gekauft = true; else if (v[mid] !== undefined) da = true; else gedeckt = false;
+      } else {
+        const b = typeof g[mid] === 'number' ? g[mid] : 0, h = typeof v[mid] === 'number' ? v[mid] : 0;
+        if (b > 0) gekauft = true; if (h > 0) da = true;
+        const rest = m - b - h; if (rest > 1e-6) { gedeckt = false; offen += rest; }
+      }
     }
-    return { plan: true, id: 'a:' + i.key, key: i.key, name: i.name, einheit: i.einheit, menge: fertig ? i.menge : offen,
-             gesamt: i.menge, quellen: i.quellen, beitraege: i.beitraege, liste: listeDa(st.liste), erledigt: fertig, aus: !!st.aus };
+    const erledigt = gedeckt && (gekauft || !da), vorhanden = gedeckt && !erledigt;
+    return { plan: true, id: 'a:' + i.key, key: i.key, name: i.name, einheit: i.einheit, menge: gedeckt ? i.menge : offen,
+             gesamt: i.menge, quellen: i.quellen, beitraege: i.beitraege, liste: listeDa(st.liste), erledigt, vorhanden, aus: !!st.aus };
   });
 }
 function alleArtikel() {
@@ -1045,18 +1053,30 @@ function alleArtikel() {
 function addiere(p, liste) {
   const [menge, einheit] = basisEinheit(p.menge, p.einheit);
   const nk = p.name.trim().toLowerCase().replace(/\s+/g, ' ');
-  const da = D.liste.find(i => !i.erledigt && listeDa(i.liste) === liste && i.name.toLowerCase().replace(/\s+/g, ' ') === nk && (i.einheit === einheit || i.menge == null || menge == null));
+  const da = D.liste.find(i => !i.erledigt && !i.vorhanden && listeDa(i.liste) === liste && i.name.toLowerCase().replace(/\s+/g, ' ') === nk && (i.einheit === einheit || i.menge == null || menge == null));
   if (da) { if (menge != null) { if (da.menge == null) { da.menge = menge; da.einheit = einheit; } else da.menge += menge; } }
-  else D.liste.push({ id: uid(), name: p.name.trim(), menge, einheit, erledigt: false, quellen: [], liste });
+  else D.liste.push({ id: uid(), name: p.name.trim(), menge, einheit, erledigt: false, vorhanden: false, quellen: [], liste });
 }
-function planStatus(key) { return D.planStatus[key] || (D.planStatus[key] = { liste: 'supermarkt', gekauft: {}, aus: false }); }
+function planStatus(key) { return D.planStatus[key] || (D.planStatus[key] = { liste: 'supermarkt', gekauft: {}, vorhanden: {}, aus: false }); }
+const alleBeitraege = a => Object.fromEntries(Object.entries(a.beitraege).map(([m, v]) => [m, v == null ? 0 : v]));
+const istOffen = i => !i.erledigt && !i.vorhanden;
+// links abhaken = gekauft (durchgestrichen)
 function setzeErledigt(id, an) {
   if (id.startsWith('a:')) {
     const a = planArtikel().find(x => x.id === id); if (!a) return;
     const st = planStatus(a.key);
-    st.gekauft = an ? Object.fromEntries(Object.entries(a.beitraege).map(([m, v]) => [m, v == null ? 0 : v])) : {};
+    st.gekauft = an ? alleBeitraege(a) : {}; if (an) st.vorhanden = {};
     st.aus = false;
-  } else { const i = D.liste.find(x => x.id === id); if (i) i.erledigt = an; }
+  } else { const i = D.liste.find(x => x.id === id); if (i) { i.erledigt = an; if (an) i.vorhanden = false; } }
+}
+// rechts 🏠 = schon vorhanden (kursiv, grau), umschalten
+function schalteVorhanden(id) {
+  if (id.startsWith('a:')) {
+    const a = planArtikel().find(x => x.id === id); if (!a) return;
+    const st = planStatus(a.key);
+    if (a.vorhanden) st.vorhanden = {}; else { st.vorhanden = alleBeitraege(a); st.gekauft = {}; }
+    st.aus = false;
+  } else { const i = D.liste.find(x => x.id === id); if (i) { i.vorhanden = !i.vorhanden; if (i.vorhanden) i.erledigt = false; } }
 }
 function verschiebe(id, ziel) {
   if (id.startsWith('a:')) planStatus(id.slice(2)).liste = ziel;
@@ -1064,18 +1084,19 @@ function verschiebe(id, ziel) {
 }
 const nachName = (a, b) => a.name.localeCompare(b.name, 'de');
 const aktListe = () => listeDa(D.einst.aktListe);
-function zeigeAnzahl() { const n = alleArtikel().filter(i => !i.erledigt).length, el = $('#listeAnz'); if (el) el.textContent = n ? n : ''; }
+function zeigeAnzahl() { const n = alleArtikel().filter(istOffen).length, el = $('#listeAnz'); if (el) el.textContent = n ? n : ''; }
 function liHtml(i) {
-  return `<li class="${i.erledigt ? 'erledigt' : ''}"><label><input type="checkbox" data-li="${esc(i.id)}"${i.erledigt ? ' checked' : ''}>
+  const menue = D.listen.length > 1 || !i.plan;
+  return `<li class="${i.erledigt ? 'erledigt' : i.vorhanden ? 'vorhanden' : ''}"><label><input type="checkbox" data-li="${esc(i.id)}"${i.erledigt ? ' checked' : ''} aria-label="gekauft">
     <span class="txt">${esc(zeileText(i))}${i.plan ? '<span class="planmarke">Plan</span>' : ''}${i.quellen.length ? `<small>${esc(i.quellen.join(' · '))}</small>` : ''}</span></label>
-    ${D.listen.length > 1 ? `<button class="liknopf" data-livers="${esc(i.id)}" aria-label="In andere Liste verschieben" title="Verschieben">⇄</button>` : ''}
-    ${i.plan ? '' : `<button class="liknopf" data-liweg="${esc(i.id)}" aria-label="Artikel löschen" title="Löschen">✕</button>`}</li>`;
+    ${menue ? `<button class="liknopf" data-limenu="${esc(i.id)}" aria-label="Verschieben oder löschen" title="Verschieben / Löschen">⋯</button>` : ''}
+    <button class="liknopf vorh${i.vorhanden ? ' an' : ''}" data-livorh="${esc(i.id)}" aria-pressed="${!!i.vorhanden}" aria-label="Schon vorhanden" title="Schon vorhanden">🏠</button></li>`;
 }
 function renderListe() {
   zeigeAnzahl();
   if ($('#seiteListe').hidden) return;
   const alle = alleArtikel(), akt = aktListe();
-  $('#liTabs').innerHTML = D.listen.map(l => { const n = alle.filter(i => i.liste === l.id && !i.erledigt).length;
+  $('#liTabs').innerHTML = D.listen.map(l => { const n = alle.filter(i => i.liste === l.id && istOffen(i)).length;
     return `<button class="chip${l.id === akt ? ' an' : ''}" data-tab="${esc(l.id)}">${esc(l.name)}${n ? `<small>${n}</small>` : ''}</button>`; }).join('')
     + '<button class="chip" data-tab="+" aria-label="Neue Liste">＋</button>';
   const h = heute();
@@ -1084,13 +1105,10 @@ function renderListe() {
   $('#liPlanInfo').textContent = markiert.length ? markiert.map(t => datumText(t.datum, false).split(',')[0] + ' ' + ausIso(t.datum).getDate() + '.').join(', ') : 'keine Tage gewählt';
   $('#liTage').innerHTML = tage.length ? tage.map(t => `<button type="button" class="chip${t.einkauf ? ' an' : ''}" data-tag="${t.id}">${t.einkauf ? '🛒 ' : ''}${esc(datumText(t.datum, false))}</button>`).join('')
     : '<span class="hinweis">Noch keine Tage mit Mahlzeiten.</span>';
-  const hier = alle.filter(i => i.liste === akt);
-  const offen = hier.filter(i => !i.erledigt).sort(nachName), erl = hier.filter(i => i.erledigt && !i.aus).sort(nachName);
-  $('#liOffen').innerHTML = offen.length ? offen.map(liHtml).join('')
+  const hier = alle.filter(i => i.liste === akt && (istOffen(i) || !i.aus)).sort(nachName);   // Gekauftes und Vorhandenes bleibt stehen
+  $('#liOffen').innerHTML = hier.length ? hier.map(liHtml).join('')
     : '<li class="hinweis" style="padding:10px 0">Nichts offen. ' + (akt === 'supermarkt' ? 'Oben unter „Aus dem Plan“ Tage wählen oder' : 'Oben') + ' einen Artikel eintragen.</li>';
-  $('#liErledigtBox').hidden = !erl.length;
-  $('#liErlTitel').textContent = 'Erledigt (' + erl.length + ')';
-  $('#liErledigt').innerHTML = erl.map(liHtml).join('');
+  $('#liErledigtBox').hidden = !hier.some(i => !istOffen(i));
 }
 function oeffneListe() {
   $('#liPlanBox').open = !D.tage.some(t => t.einkauf);
@@ -1117,18 +1135,20 @@ $('#seiteListe').addEventListener('change', e => {
 });
 $('#seiteListe').addEventListener('click', e => {
   const tab = e.target.closest('[data-tab]'), tag = e.target.closest('#liTage [data-tag]');
-  const weg = e.target.closest('[data-liweg]'), vers = e.target.closest('[data-livers]');
+  const menue = e.target.closest('[data-limenu]'), vorh = e.target.closest('[data-livorh]');
   if (tab) {
     if (tab.dataset.tab === '+') { neueListe(); return; }
     D.einst.aktListe = tab.dataset.tab; ablegenLokal(); renderListe();
   } else if (tag) {
     const t = tagVon(tag.dataset.tag); t.einkauf = !t.einkauf; speichern(); render(); renderListe();
-  } else if (weg) {
-    D.liste = D.liste.filter(x => x.id !== weg.dataset.liweg); speichern(); renderListe();
-  } else if (vers) {
-    const id = vers.dataset.livers, a = alleArtikel().find(x => x.id === id); if (!a) return;
-    aktionen('„' + a.name + '“ verschieben nach …', D.listen.filter(l => l.id !== a.liste).map(l => ({ text: l.name,
-      fn: () => { verschiebe(id, l.id); speichern(); renderListe(); toast('Verschoben nach ' + l.name); } })));
+  } else if (vorh) {
+    schalteVorhanden(vorh.dataset.livorh); speichern(); renderListe();
+  } else if (menue) {
+    const id = menue.dataset.limenu, a = alleArtikel().find(x => x.id === id); if (!a) return;
+    const punkte = D.listen.filter(l => l.id !== a.liste).map(l => ({ text: '⇄ nach ' + l.name,
+      fn: () => { verschiebe(id, l.id); speichern(); renderListe(); toast('Verschoben nach ' + l.name); } }));
+    if (!a.plan) punkte.push({ text: 'Löschen', gefahr: true, fn: () => { D.liste = D.liste.filter(x => x.id !== id); speichern(); renderListe(); } });
+    aktionen('„' + a.name + '“', punkte);
   }
 });
 function neueListe() {
@@ -1161,16 +1181,16 @@ $('#liMenge').addEventListener('keydown', e => { if (e.key === 'Enter') { e.prev
 $('#liAdd').onclick = liHinzu;
 $('#liNeu').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); liHinzu(); } });
 $('#liAufraeumen').onclick = () => {
-  const akt = aktListe(), erl = alleArtikel().filter(i => i.liste === akt && i.erledigt && !i.aus);
-  if (!confirm(erl.length + ' erledigte Artikel entfernen? (Auch auf den anderen Geräten)')) return;
-  D.liste = D.liste.filter(i => !(listeDa(i.liste) === akt && i.erledigt));
+  const akt = aktListe(), erl = alleArtikel().filter(i => i.liste === akt && !istOffen(i) && !i.aus);
+  if (!confirm(erl.length + ' gekaufte bzw. vorhandene Artikel aus der Liste entfernen? (Auch auf den anderen Geräten)')) return;
+  D.liste = D.liste.filter(i => !(listeDa(i.liste) === akt && !istOffen(i)));
   erl.filter(i => i.plan).forEach(i => { planStatus(i.key).aus = true; });
   const aktiv = new Set(planArtikel().map(i => i.key));          // Merker zu Zutaten, die nicht mehr im Plan sind, aufräumen
   for (const k in D.planStatus) if (!aktiv.has(k)) delete D.planStatus[k];
   speichern(); renderListe();
 };
 $('#liText').onclick = async () => {
-  const zeilen = alleArtikel().filter(i => i.liste === aktListe() && !i.erledigt).sort(nachName).map(zeileText);
+  const zeilen = alleArtikel().filter(i => i.liste === aktListe() && istOffen(i)).sort(nachName).map(zeileText);
   if (!zeilen.length) { toast('Keine offenen Artikel'); return; }
   const text = zeilen.join('\n');
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -1270,12 +1290,14 @@ async function abgleich() {
   try {
     const { kennung } = await schluessel(), adr = BRIEFKASTEN + '/v1/' + kennung;
     const r = await fetch(adr + '?seit=' + (TEIL.version || 0), { cache: 'no-store' });
+    if (r.status === 410) { SYNC.laeuft = false; wurdeBeendet(); return; }
     if (r.status === 200) await uebernimm(await r.json());
     else if (r.status !== 204) throw new Error('holen ' + r.status);
     for (let i = 0; TEIL.offen && i < 5; i++) {
       const daten = await verschluesseln(geteilt(D));
       const s = await fetch(adr + '?basis=' + (TEIL.version || 0), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ daten }) });
       if (s.status === 200) { TEIL.version = (await s.json()).version; TEIL.offen = false; }
+      else if (s.status === 410) { SYNC.laeuft = false; wurdeBeendet(); return; }
       else if (s.status === 409) { const e = await s.json(); if (e.daten) await uebernimm(e); else TEIL.version = e.version; }
       else throw new Error('senden ' + s.status);
     }
@@ -1283,6 +1305,23 @@ async function abgleich() {
   } catch (e) { SYNC.fehler = true; console.warn('Abgleich', e); }
   SYNC.laeuft = false; zeigeStatus();
   if (SYNC.nochmal) { SYNC.nochmal = false; abgleich(); }
+}
+// Ein anderes Gerät hat die gemeinsame Planung beendet → dieses Gerät trennt sich, die Einträge bleiben hier
+function wurdeBeendet() {
+  TEIL = null; speichereTeilen(); SYNC.fehler = false; zeigeStatus();
+  if ($('#dlgTeilen').open) renderTeilen();
+  aktionen('Gemeinsame Planung beendet', [{ text: 'OK – die Einträge bleiben auf diesem Gerät', fn: () => {} }]);
+}
+async function fuerAlleBeenden() {
+  if (!confirm('Gemeinsame Planung für ALLE beenden?\n\nDie Daten werden im Internet gelöscht. Alle Geräte trennen sich beim nächsten Öffnen; ihre Einträge bleiben jeweils als eigene Kopie auf dem Gerät.')) return;
+  if (!confirm('Wirklich beenden und im Internet löschen? Das lässt sich nicht rückgängig machen.')) return;
+  try {
+    const { kennung } = await schluessel();
+    const r = await fetch(BRIEFKASTEN + '/v1/' + kennung, { method: 'DELETE' });
+    if (!r.ok) throw new Error(r.status);
+  } catch (e) { toast('Server nicht erreichbar – bitte später noch einmal versuchen'); return; }
+  TEIL = null; speichereTeilen(); zeigeStatus(); renderTeilen();
+  toast('Gemeinsame Planung beendet und im Internet gelöscht');
 }
 setInterval(() => { if (TEIL && document.visibilityState === 'visible') abgleich(); }, 15000);
 window.addEventListener('online', abgleichBald);
@@ -1324,16 +1363,19 @@ function renderTeilen() {
       <p class="hinweis">1. Hat das neue Gerät die App noch nicht: unten „QR-Code der App zeigen“. 2. Dann auf dem neuen Gerät Menüplanung öffnen → 👥 → „QR-Code scannen“ und diesen Code hier scannen.</p>
       <div id="tCodeBox"><button class="btn" id="tZeigen" style="width:100%">QR-Code zeigen</button></div>
       <hr class="trenn">
-      <button class="btn gefahr" id="tBeenden" style="width:100%">Teilen auf diesem Gerät beenden</button>
+      <button class="btn" id="tBeenden" style="width:100%">Nur dieses Gerät abmelden</button>
       <p class="hinweis">Die Einträge bleiben auf diesem Gerät als eigene Kopie. Die anderen Geräte teilen weiter.</p>
+      <button class="btn gefahr" id="tAlleBeenden" style="width:100%;margin-top:8px">Gemeinsame Planung für alle beenden</button>
+      <p class="hinweis">Löscht die Daten im Internet. Alle Geräte trennen sich; ihre Einträge bleiben jeweils auf dem Gerät.</p>
       <hr class="trenn">
       <div class="feldtitel">App auf ein anderes Gerät holen</div>
       <div id="tAppBox"><button class="btn" id="tAppQR" style="width:100%">QR-Code der App zeigen</button></div>`;
     $('#tJetzt').onclick = abgleich;
     $('#tZeigen').onclick = zeigeCode;
+    $('#tAlleBeenden').onclick = fuerAlleBeenden;
     $('#tBeenden').onclick = () => {
-      if (!confirm('Teilen auf diesem Gerät beenden? Neue Änderungen der anderen kommen dann hier nicht mehr an.')) return;
-      TEIL = null; speichereTeilen(); zeigeStatus(); renderTeilen(); toast('Teilen beendet');
+      if (!confirm('Dieses Gerät abmelden? Neue Änderungen der anderen kommen dann hier nicht mehr an.')) return;
+      TEIL = null; speichereTeilen(); zeigeStatus(); renderTeilen(); toast('Dieses Gerät ist abgemeldet');
     };
   }
 }
