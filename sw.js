@@ -1,5 +1,5 @@
 // Menüplanung – Service Worker (Offline-Betrieb und Update-Erkennung)
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const CACHE = 'mnp-cache-' + VERSION;
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'qrcode.js', 'jsQR.js'];
 

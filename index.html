@@ -47,7 +47,6 @@ html.ios #kopf{padding-top:calc(34px + var(--sat))}
 .ekliste.dick input{width:26px;height:26px}
 .ekliste li{display:flex;align-items:center}
 .ekliste li label{flex:1}
-.ekliste .liweg{flex:none;border:0;background:none;color:var(--grau);font-size:1rem;width:38px;height:38px}
 .ekliste li.erledigt .txt{text-decoration:line-through;color:var(--grau)}
 .qr{background:#fff;padding:8px;border-radius:12px;max-width:280px;margin:0 auto 10px}
 .qr svg{display:block;width:100%;height:auto}
@@ -100,6 +99,13 @@ main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90p
 .zut li{display:contents}
 .zut .menge{text-align:right;color:var(--grau);white-space:nowrap}
 .notiz{font-size:.85rem;color:var(--grau);font-style:italic;margin-top:4px;white-space:pre-wrap}
+.zrow{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+.zrow input,.zrow select{padding:9px 7px}
+.zwas{flex:1;min-width:0}
+.zmenge{flex:0 0 70px;width:70px;text-align:right}
+.zeinh{flex:0 0 62px;width:62px;padding:9px 2px!important}
+.zweg{flex:none;width:30px;height:36px;border:0;background:none;color:var(--grau);font-size:.95rem}
+#mzGetr .zrow:last-child .zweg,.gzut .zrow:last-child .zweg{visibility:hidden}
 .gblock{border:1px solid var(--linie);border-radius:12px;padding:8px;margin-bottom:8px;background:var(--hg)}
 .gkopf{display:flex;gap:6px;margin-bottom:6px}
 .gkopf input{font-weight:600}
@@ -151,8 +157,11 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ekliste li.aus .txt{text-decoration:line-through;color:var(--grau)}
 .ektage{display:flex;flex-wrap:wrap;gap:6px}
 .ektage .chip small{opacity:.8}
-.uebertragen{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
-.uebertragen .primaer{grid-column:1/-1}
+.listtabs{position:sticky;top:53px;z-index:1;background:var(--karte);display:flex;gap:6px;overflow-x:auto;padding:8px 14px;border-bottom:1px solid var(--linie);-webkit-overflow-scrolling:touch}
+.listtabs .chip{white-space:nowrap;flex:none}
+.listtabs .chip small{opacity:.8;margin-left:3px}
+.ekliste .liknopf{flex:none;border:0;background:none;color:var(--grau);font-size:1.05rem;width:36px;height:38px}
+.planmarke{font-size:.7rem;color:var(--gruen);border:1px solid var(--gruen);border-radius:6px;padding:0 4px;margin-left:6px;vertical-align:2px}
 details{margin-bottom:10px}
 summary{cursor:pointer;font-weight:600;padding:6px 0}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 14px 0;border-bottom:1px solid var(--linie);position:sticky;top:53px;background:var(--karte);z-index:1}
@@ -216,10 +225,10 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <button type="button" class="btn klein" id="mzPasst">Mengen passen so</button>
       </div>
       <div class="skalbox"><button type="button" class="btn klein" id="mzGerichtNeu">+ weiteres Gericht</button></div>
-      <p class="hinweis">Eine Zutat pro Zeile: Menge, Einheit, Zutat. Ohne Menge geht auch („Salz“). Mehrere Gerichte z. B. für Suppe, Hauptgang und Nachtisch.</p>
+      <p class="hinweis">Je Zeile: was, wie viel, Einheit. Menge und Einheit dürfen leer bleiben („Salz“). Eine neue Zeile erscheint von selbst. Mehrere Gerichte z. B. für Suppe, Hauptgang und Nachtisch.</p>
     </div>
-    <div class="feld"><label for="mzGetr">Getränke</label>
-      <textarea id="mzGetr" rows="3" placeholder="Ein Getränk pro Zeile, z. B.&#10;1 l Apfelsaft&#10;2 Flaschen Sprudel"></textarea></div>
+    <div class="feld"><span class="feldtitel">Getränke</span>
+      <div class="zeilen" id="mzGetr"></div></div>
     <div class="feld"><label for="mzNotiz">Notiz</label><textarea id="mzNotiz" rows="2" placeholder="z. B. Rezept S. 42, vegetarische Variante für …"></textarea></div>
   </div>
   <div class="dlgfuss">
@@ -229,27 +238,17 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
   </div>
 </dialog>
 
-<!-- Einkauf -->
-<dialog id="dlgEinkauf">
-  <div class="dlgkopf"><h2>Zutaten aus dem Plan</h2><button class="btn klein" data-schliessen>✕</button></div>
-  <div class="dlginhalt">
-    <div class="feld"><span class="feldtitel">Für welche Tage?</span><div class="ektage" id="ekTage"></div></div>
-    <div class="feld"><span class="feldtitel" id="ekAnzahl">Zutaten</span>
-      <p class="hinweis" style="margin:0 0 6px">Was schon im Haus ist, abhaken (durchgestrichen = kommt nicht auf die Liste).</p>
-      <ul class="ekliste" id="ekListe"></ul>
-    </div>
-    <div class="feld"><label for="ekExtra">Weitere Artikel (eine Zeile je Artikel)</label><textarea id="ekExtra" rows="3" placeholder="z. B. Milch&#10;Brot"></textarea></div>
-  </div>
-  <div class="dlgfuss">
-    <button class="btn primaer" id="ekUebernehmen" style="flex:1">In die Einkaufsliste übernehmen</button>
-  </div>
-</dialog>
 
-<!-- Gemeinsame Einkaufsliste -->
+<!-- Gemeinsame Einkaufslisten -->
 <dialog id="dlgListe">
-  <div class="dlgkopf"><h2>Einkaufsliste</h2><button class="btn klein" data-schliessen>✕</button></div>
+  <div class="dlgkopf"><h2>Einkaufslisten</h2><button class="btn klein" data-schliessen>✕</button></div>
+  <div class="listtabs" id="liTabs"></div>
   <div class="dlginhalt">
-    <div class="zeile" style="margin-bottom:6px"><input id="liNeu" placeholder="Artikel, z. B. 1 l Milch" autocomplete="off" enterkeyhint="done"><button class="btn" id="liAdd" style="flex:none" aria-label="Hinzufügen">＋</button></div>
+    <details id="liPlanBox"><summary>Aus dem Plan: <span id="liPlanInfo"></span></summary>
+      <p class="hinweis" style="margin-top:0">Tage antippen, deren Zutaten eingekauft werden sollen. Sie erscheinen in „Supermarkt“ (zusammengezählt, jede Zutat nur einmal) und lassen sich von dort in andere Listen verschieben.</p>
+      <div class="ektage" id="liTage"></div>
+    </details>
+    <div class="zrow" style="margin:10px 0 6px"><input id="liNeu" class="zwas" placeholder="Was" autocomplete="off" enterkeyhint="done"><input id="liMenge" class="zmenge" inputmode="decimal" placeholder="Menge" enterkeyhint="done"><select id="liEinh" class="zeinh"></select><button class="btn" id="liAdd" style="flex:none;padding:8px 12px" aria-label="Hinzufügen">＋</button></div>
     <ul class="ekliste dick" id="liOffen"></ul>
     <div id="liErledigtBox">
       <div class="feldtitel" style="margin-top:14px" id="liErlTitel">Erledigt</div>
@@ -258,8 +257,8 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
     </div>
   </div>
   <div class="dlgfuss">
-    <button class="btn primaer" id="liAusPlan" style="flex:1">＋ Zutaten aus dem Plan</button>
-    <button class="btn" id="liText">Als Text …</button>
+    <button class="btn" id="liListeMenu">⋯ Liste</button>
+    <button class="btn rechts" id="liText">Als Text …</button>
   </div>
 </dialog>
 
@@ -324,7 +323,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <ul>
         <li><b>+ Tag hinzufügen</b> legt den nächsten Tag an (am Anfang heute, danach immer der Tag nach dem letzten).</li>
         <li>Auf das <b>Datum</b> tippen, um es zu ändern. Die Tage stehen immer nach Datum sortiert.</li>
-        <li><b>⋯</b> am Tag: Tag kopieren (als nächsten Tag), Markierung „übertragen“ ändern, Tag löschen.</li>
+        <li><b>⋯</b> am Tag: Tag kopieren (als nächsten Tag), für den Einkauf markieren (🛒), Tag löschen.</li>
         <li>Die <b>Zutaten</b> sind zugeklappt, damit der Plan übersichtlich bleibt. <b>▸ 3 Zutaten</b> neben einem Gericht klappt sie auf und wieder zu.</li>
         <li>Vergangene Tage werden ausgeblendet („Frühere Tage anzeigen“ holt sie zurück).</li>
       </ul>
@@ -332,25 +331,27 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <ul>
         <li><b>+ Mahlzeit</b> am Tag: Mahlzeit antippen (Frühstück, Mittagessen …) oder frei eintragen (z. B. „Brunch“, „Grillabend“), das wird der Titel der Mahlzeit; wahlweise eine Uhrzeit, Personen wählen, Gericht und Zutaten schreiben. Mit <b>+ weiteres Gericht</b> lassen sich mehrere Gerichte eintragen (z. B. Suppe, Hauptgang, Nachtisch), jedes mit eigenen Zutaten.</li>
         <li><b>Personen:</b> Die Personen aus ⚙︎ an- oder abtippen, dazu Gäste mit + und −.</li>
-        <li><b>Zutaten:</b> eine pro Zeile, z. B. „500 g Hackfleisch“, „1/2 TL Salz“, „2 Zwiebeln“.</li>
+        <li><b>Zutaten:</b> je Zeile <b>was</b>, <b>wie viel</b> und die <b>Einheit</b> (–, Stk, g, kg, l, ml). Menge und Einheit dürfen leer bleiben. Eine neue leere Zeile erscheint von selbst, ✕ löscht eine Zeile.</li>
         <li>Ändert sich die Personenzahl, bietet die App an, die Mengen <b>umzurechnen</b>.</li>
-        <li><b>Getränke</b> stehen rechts neben dem Essen. Sie werden wie Zutaten eingetragen (z. B. „2 l Apfelsaft“), bei geänderter Personenzahl mit umgerechnet und kommen mit auf die Einkaufsliste.</li>
+        <li><b>Getränke</b> stehen rechts neben dem Essen. Sie werden wie Zutaten eingetragen (was, wie viel, Einheit), bei geänderter Personenzahl mit umgerechnet und kommen mit auf die Einkaufsliste.</li>
         <li><b>Reihenfolge:</b> Mahlzeit am Griff <b>⠿</b> (rechts oben) festhalten und nach oben oder unten ziehen. Danach gilt an diesem Tag deine Reihenfolge; neue Mahlzeiten werden nach Uhrzeit dazwischen einsortiert. Zurück zur Sortierung nach Uhrzeit: ⋯ am Tag.</li>
         <li>Ohne eigene Reihenfolge stehen die Mahlzeiten eines Tages nach Uhrzeit sortiert. Ohne Uhrzeit nimmt die App eine übliche Zeit an (Frühstück morgens, Mittagessen mittags, Kaffee am Nachmittag, Abendessen abends).</li>
         <li>Mahlzeit antippen = bearbeiten. Über „Tag“ lässt sie sich auf einen anderen Tag verschieben.</li>
         <li><b>Gerichte-Sammlung:</b> Jedes gespeicherte Gericht wird gemerkt. Beim nächsten Mal den Namen tippen, die Zutaten werden passend zur Personenzahl übernommen.</li>
       </ul>
       <h3>Einkaufen</h3>
-      <p><b>🛒</b> öffnet die Einkaufsliste. Mit „＋ Zutaten aus dem Plan“ kommen die Zutaten der gewählten Tage hinein, beim Einkaufen hakt man ab. Mehr unter „Einkauf &amp; Teilen“.</p>
+      <p><b>🛒</b> öffnet die Einkaufslisten. Unter „Aus dem Plan“ Tage antippen, deren Zutaten gekauft werden sollen; beim Einkaufen abhaken. Mehr unter „Einkauf &amp; Teilen“.</p>
     </section>
     <section data-seite="ek" hidden>
-      <h3>Einkaufsliste</h3>
+      <h3>Einkaufslisten</h3>
       <ul>
-        <li><b>🛒</b> oben öffnet die gemeinsame Einkaufsliste. Die Zahl zeigt die offenen Artikel.</li>
-        <li><b>＋ Zutaten aus dem Plan:</b> Tage antippen, die Zutaten werden zusammengezählt (gleiche Zutaten addiert, kg/g und l/ml umgerechnet). Was schon im Haus ist, abhaken. „In die Einkaufsliste übernehmen“ trägt alles ein. Steht ein Artikel dort schon offen, wird die Menge dazugezählt. Die Tage bekommen 🛒✓.</li>
-        <li>Oben in der Liste kannst du eigene Artikel eintragen, z. B. „1 l Milch“.</li>
-        <li><b>Beim Einkaufen</b> abhaken. Erledigtes rutscht nach unten. „Erledigte entfernen“ räumt auf.</li>
-        <li><b>Als Text …</b> gibt die offenen Artikel über das Teilen-Menü weiter oder kopiert sie.</li>
+        <li><b>🛒</b> oben öffnet die Einkaufslisten. Die Zahl zeigt alle offenen Artikel.</li>
+        <li>Oben stehen die Listen: <b>Supermarkt</b>, Markt, Drogerie, Apotheke … Mit <b>＋</b> legst du weitere an, über <b>⋯ Liste</b> lassen sie sich umbenennen oder löschen (außer Supermarkt).</li>
+        <li><b>Aus dem Plan:</b> Tage antippen (🛒), deren Zutaten gekauft werden sollen. Die Zutaten erscheinen automatisch in „Supermarkt“, zusammengezählt und <b>jede nur einmal</b> (Markierung <span class="planmarke">Plan</span>). Ändert sich eine Mahlzeit, ändert sich die Menge mit. Tage lassen sich auch über ⋯ am Tag markieren.</li>
+        <li><b>⇄</b> verschiebt einen Artikel in eine andere Liste; er bleibt dort, auch wenn sich die Menge ändert.</li>
+        <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste. ✕ löscht sie.</li>
+        <li><b>Beim Einkaufen</b> abhaken. Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
+        <li>„Erledigte entfernen“ räumt die Liste auf. „Als Text …“ gibt die offenen Artikel der Liste weiter.</li>
       </ul>
       <h3>Mit anderen teilen (👥)</h3>
       <ol>
@@ -358,7 +359,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li>Es erscheint ein QR-Code (über „QR-Code zeigen“ jederzeit wieder).</li>
         <li>Weiteres Gerät: Menüplanung öffnen → 👥 → <b>QR-Code scannen</b> (Kamera erlauben) oder den Code eintippen.</li>
       </ol>
-      <p>Danach sehen alle Geräte dasselbe: Tage, Mahlzeiten, Personen, Gerichte-Sammlung und Einkaufsliste. Änderungen kommen nach wenigen Sekunden an. Ohne Internet arbeitet die App normal weiter und gleicht später ab. Ändern zwei Geräte gleichzeitig, bleiben beide Änderungen erhalten; nur wenn beide denselben Eintrag ändern, gilt die neuere.</p>
+      <p>Danach sehen alle Geräte dasselbe: Tage, Mahlzeiten, Personen, Gerichte-Sammlung und Einkaufslisten. Änderungen kommen nach wenigen Sekunden an. Ohne Internet arbeitet die App normal weiter und gleicht später ab. Ändern zwei Geräte gleichzeitig, bleiben beide Änderungen erhalten; nur wenn beide denselben Eintrag ändern, gilt die neuere.</p>
       <p>Der Punkt am 👥-Knopf: grün = abgeglichen, blinkt = läuft, orange = gerade kein Abgleich möglich.</p>
       <p class="hinweis">Den Code nur Leuten geben, die mitplanen sollen. Ein Gerät lässt sich nicht von außen entfernen; im Zweifel eine neue gemeinsame Planung anlegen.</p>
     </section>
@@ -395,7 +396,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
 const WT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -408,19 +409,30 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 /* ---------- Daten ---------- */
 function leer() {
   return { v: 1, tage: [], personen: [], arten: ['Frühstück','Mittagessen','Abendessen'], gerichte: {}, liste: [],
+           listen: STANDARD_LISTEN.map(l => ({ ...l })), planStatus: {},
            zeit: {}, weg: {},                           // Zeitstempel je Eintrag und gelöschte Einträge (für den Abgleich)
-           einst: { format: 'menge', frueherZeigen: false } };
+           einst: { format: 'menge', frueherZeigen: false, aktListe: 'supermarkt' } };
 }
+const STANDARD_LISTEN = [{ id: 'supermarkt', name: 'Supermarkt', nr: 1 }, { id: 'markt', name: 'Markt', nr: 2 },
+                         { id: 'drogerie', name: 'Drogerie', nr: 3 }, { id: 'apotheke', name: 'Apotheke', nr: 4 }];
+function supermarktSichern(d) { if (!d.listen.some(l => l.id === 'supermarkt')) d.listen.unshift({ ...STANDARD_LISTEN[0] }); }
 function normalisiere(x) {
   const d = Object.assign(leer(), x);
   d.einst = Object.assign(leer().einst, x.einst || {});
-  d.tage = (d.tage || []).map(t => ({ id: t.id || uid(), datum: t.datum, uebertragen: !!t.uebertragen, manuell: !!t.manuell,
+  d.tage = (d.tage || []).map(t => ({ id: t.id || uid(), datum: t.datum, einkauf: !!t.einkauf, manuell: !!t.manuell,
     mahlzeiten: (t.mahlzeiten || []).map(m => {
-      const n = Object.assign({ id: uid(), art: '', zeit: '', personen: [], gaeste: 0, getraenke: '', notiz: '' }, m);
+      const n = Object.assign({ id: uid(), art: '', zeit: '', personen: [], gaeste: 0, getraenke: [], notiz: '' }, m);
       if (!Array.isArray(n.gerichte)) n.gerichte = (m.gericht || m.zutaten) ? [{ name: m.gericht || '', zutaten: m.zutaten || '' }] : [];
+      n.gerichte = n.gerichte.map(g => ({ name: g.name || '', zutaten: zutatenListe(g.zutaten) }));
+      n.getraenke = zutatenListe(n.getraenke);
       delete n.gericht; delete n.zutaten;
       return n; }) }));
-  d.liste = (Array.isArray(d.liste) ? d.liste : []).map(i => Object.assign({ id: uid(), name: '', menge: null, einheit: '', erledigt: false, quellen: [] }, i));
+  d.liste = (Array.isArray(d.liste) ? d.liste : []).map(i => { const z = zutatenListe([i])[0] || { name: i.name || '', menge: null, einheit: '' };
+    return Object.assign({ id: uid(), erledigt: false, quellen: [], liste: 'supermarkt' }, i, z); });
+  d.gerichte = Object.fromEntries(Object.entries(d.gerichte || {}).map(([k, g]) => [k, Object.assign({}, g, { zutaten: zutatenListe(g.zutaten) })]));
+  d.listen = Array.isArray(x.listen) ? x.listen.map(l => ({ ...l })) : STANDARD_LISTEN.map(l => ({ ...l }));
+  supermarktSichern(d);
+  d.planStatus = Object.assign({}, x.planStatus);
   d.zeit = Object.assign({}, x.zeit); d.weg = Object.assign({}, x.weg);
   delete d.einst.kurzbefehl;
   return d;
@@ -429,7 +441,7 @@ function laden() {
   try { const x = JSON.parse(localStorage.getItem(SPEICHER)); if (x && x.v) return normalisiere(x); } catch (e) {}
   return leer();
 }
-let D = laden();
+let D = leer();                    // echte Daten werden am Ende des Skripts geladen (nach allen Definitionen)
 function ablegenLokal() {
   try { localStorage.setItem(SPEICHER, JSON.stringify(D)); } catch (e) { toast('Speichern fehlgeschlagen'); }
 }
@@ -445,13 +457,15 @@ function speichern() {
 function datensaetze(d) {
   const r = {};
   d.tage.forEach(t => {
-    r['d:' + t.id] = JSON.stringify({ id: t.id, datum: t.datum, uebertragen: !!t.uebertragen, manuell: !!t.manuell,
+    r['d:' + t.id] = JSON.stringify({ id: t.id, datum: t.datum, einkauf: !!t.einkauf, manuell: !!t.manuell,
       ordnung: t.manuell ? t.mahlzeiten.map(m => m.id) : null });
     t.mahlzeiten.forEach(m => { r['m:' + m.id] = JSON.stringify(Object.assign({}, m, { tag: t.id })); });
   });
   d.personen.forEach(p => { r['p:' + p.id] = JSON.stringify(p); });
   Object.entries(d.gerichte).forEach(([k, g]) => { r['g:' + k] = JSON.stringify(g); });
   d.liste.forEach(i => { r['l:' + i.id] = JSON.stringify(i); });
+  d.listen.forEach(l => { r['n:' + l.id] = JSON.stringify(l); });
+  Object.entries(d.planStatus).forEach(([k, st]) => { r['a:' + k] = JSON.stringify(st); });
   r.arten = JSON.stringify(d.arten);
   return r;
 }
@@ -481,13 +495,16 @@ function zusammenfuehren(a, b) {
   }
   const d = leer(); d.einst = a.einst; d.zeit = zeit; d.weg = weg;
   if (rec.arten) d.arten = rec.arten;
+  d.listen = [];
   const pIds = [...new Set([...a.personen, ...b.personen].map(p => p.id))];
   d.personen = pIds.filter(id => rec['p:' + id]).map(id => rec['p:' + id]);
   const tage = {};
   for (const k in rec) {
     if (k.startsWith('g:')) d.gerichte[k.slice(2)] = rec[k];
     else if (k.startsWith('l:')) d.liste.push(rec[k]);
-    else if (k.startsWith('d:')) { const t = rec[k]; tage[t.id] = { id: t.id, datum: t.datum, uebertragen: t.uebertragen, manuell: t.manuell, ordnung: t.ordnung, mahlzeiten: [] }; }
+    else if (k.startsWith('n:')) d.listen.push(rec[k]);
+    else if (k.startsWith('a:')) d.planStatus[k.slice(2)] = rec[k];
+    else if (k.startsWith('d:')) { const t = rec[k]; tage[t.id] = { id: t.id, datum: t.datum, einkauf: !!t.einkauf, manuell: t.manuell, ordnung: t.ordnung, mahlzeiten: [] }; }
   }
   for (const k in rec) if (k.startsWith('m:')) {
     const m = rec[k], t = tage[m.tag]; delete m.tag;
@@ -500,6 +517,7 @@ function zusammenfuehren(a, b) {
     }
     delete t.ordnung; return t;
   }).sort((x, y) => x.datum.localeCompare(y.datum));
+  d.listen.sort((x, y) => x.nr - y.nr); supermarktSichern(d);
   return d;
 }
 // Gleiches Datum doppelt (zwei Geräte haben denselben Tag angelegt) → zu einem Tag zusammenlegen
@@ -508,12 +526,12 @@ function tageZusammenlegen() {
   [...D.tage].sort((a, b) => a.id < b.id ? -1 : 1).forEach(t => {
     const erst = nachDatum[t.datum];
     if (!erst) { nachDatum[t.datum] = t; return; }
-    erst.mahlzeiten.push(...t.mahlzeiten); erst.uebertragen = erst.uebertragen && t.uebertragen;
+    erst.mahlzeiten.push(...t.mahlzeiten); erst.einkauf = erst.einkauf || t.einkauf;
     D.tage = D.tage.filter(x => x !== t); anders = true;
   });
   return anders;
 }
-const geteilt = d => ({ v: 1, tage: d.tage, personen: d.personen, arten: d.arten, gerichte: d.gerichte, liste: d.liste, zeit: d.zeit, weg: d.weg });
+const geteilt = d => ({ v: 1, tage: d.tage, personen: d.personen, arten: d.arten, gerichte: d.gerichte, liste: d.liste, listen: d.listen, planStatus: d.planStatus, zeit: d.zeit, weg: d.weg });
 
 /* ---------- Datum ---------- */
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -553,6 +571,23 @@ const EINHEITEN = { g:['g','gr','gramm'], kg:['kg'], mg:['mg'], ml:['ml'], cl:['
 const EINH = {}; for (const [k, v] of Object.entries(EINHEITEN)) v.forEach(x => EINH[x] = k);
 const MEHRZAHL = { Flasche:'Flaschen', Dose:'Dosen', Zehe:'Zehen', Scheibe:'Scheiben', Tasse:'Tassen', Kugel:'Kugeln', Tüte:'Tüten', Glas:'Gläser', Kopf:'Köpfe', Zweig:'Zweige', Prise:'Prisen', Kasten:'Kästen', Packung:'Packungen' };
 const BASIS = { kg:['g',1000], mg:['g',0.001], l:['ml',1000], cl:['ml',10], dl:['ml',100] };
+const EINHEITEN_WAHL = ['', 'Stk', 'g', 'kg', 'l', 'ml'];
+// alte Textzeile → {name, menge, einheit} mit erlaubter Einheit (sonst wandert die Einheit in den Namen, z. B. „Dose Tomaten“)
+function zutatAus(p) {
+  let { menge, einheit, name } = p;
+  if (einheit === 'mg' && menge != null) { menge = menge / 1000; einheit = 'g'; }
+  else if ((einheit === 'cl' || einheit === 'dl') && menge != null) { menge *= einheit === 'cl' ? 10 : 100; einheit = 'ml'; }
+  if (einheit && !EINHEITEN_WAHL.includes(einheit)) { name = (menge != null && menge > 1 && MEHRZAHL[einheit] ? MEHRZAHL[einheit] : einheit) + ' ' + name; einheit = ''; }
+  return { name, menge, einheit };
+}
+function zutatenListe(x) {
+  if (Array.isArray(x)) return x.filter(z => z && String(z.name || '').trim()).map(z => {
+    const m = z.menge == null || z.menge === '' ? null : Number(z.menge);
+    return EINHEITEN_WAHL.includes(z.einheit || '') ? { name: String(z.name).trim(), menge: isNaN(m) ? null : m, einheit: z.einheit || '' }
+      : zutatAus({ name: String(z.name).trim(), menge: isNaN(m) ? null : m, einheit: z.einheit });
+  });
+  return String(x || '').split('\n').map(parseZeile).filter(p => p && p.name).map(zutatAus);
+}
 const BRUCH = { '½':.5, '¼':.25, '¾':.75, '⅓':1/3, '⅔':2/3, '⅛':.125 };
 
 function parseZahl(s) {
@@ -596,12 +631,8 @@ function runden(m, e) {
   if (m < 0.5) return Math.max(0.25, Math.round(m * 4) / 4);
   return Math.round(m * 2) / 2;
 }
-function skaliere(text, f) {
-  return text.split('\n').map(z => {
-    const p = parseZeile(z);
-    if (!p || p.menge == null) return z;
-    return mengeText(runden(p.menge * f, p.einheit), p.einheit) + ' ' + p.name;
-  }).join('\n');
+function skaliere(liste, f) {
+  return liste.map(z => z.menge == null ? Object.assign({}, z) : Object.assign({}, z, { menge: runden(z.menge * f, z.einheit) }));
 }
 function zeileText(p) {
   const mt = mengeText(p.menge, p.einheit);
@@ -613,18 +644,19 @@ function sammle(tagIds) {
   for (const t of D.tage) {
     if (!tagIds.has(t.id)) continue;
     for (const mz of t.mahlzeiten) {
-      const quellen = [...mz.gerichte, { name: 'Getränke ' + mz.art, zutaten: mz.getraenke || '' }];
+      const quellen = [...mz.gerichte, { name: 'Getränke ' + mz.art, zutaten: mz.getraenke || [] }];
       for (const g of quellen) {
       const quelle = WT[ausIso(t.datum).getDay()] + ' ' + (g.name || mz.art);
-      for (const z of (g.zutaten || '').split('\n')) {
-        const p = parseZeile(z); if (!p || !p.name) continue;
+      for (const p of g.zutaten || []) {
+        if (!p || !p.name) continue;
         let menge = p.menge, e = p.einheit;
         if (menge != null && BASIS[e]) { menge *= BASIS[e][1]; e = BASIS[e][0]; }
         const nk = p.name.toLowerCase().replace(/\s+/g, ' ');
         const key = nk + '|' + (menge == null ? '-' : e);
         let it = map.get(key);
-        if (!it) { it = { key, nk, name: p.name, einheit: e, menge: menge == null ? null : 0, quellen: [] }; map.set(key, it); }
-        if (menge != null) it.menge += menge;
+        if (!it) { it = { key, nk, name: p.name, einheit: e, menge: menge == null ? null : 0, quellen: [], beitraege: {} }; map.set(key, it); }
+        if (menge != null) { it.menge += menge; it.beitraege[mz.id] = (it.beitraege[mz.id] || 0) + menge; }
+        else if (!(mz.id in it.beitraege)) it.beitraege[mz.id] = null;
         if (!it.quellen.includes(quelle)) it.quellen.push(quelle);
       }
       }
@@ -635,6 +667,7 @@ function sammle(tagIds) {
   const liste = alle.filter(i => {
     if (i.menge == null && mitMenge.has(i.nk)) {
       const z = mitMenge.get(i.nk); i.quellen.forEach(q => { if (!z.quellen.includes(q)) z.quellen.push(q); });
+      for (const mid in i.beitraege) if (!(mid in z.beitraege)) z.beitraege[mid] = null;
       return false;
     }
     return true;
@@ -663,7 +696,7 @@ function tagHtml(t) {
     <div class="tagkopf">
       <label class="datum"><span>${esc(datumText(t.datum, true))}</span>${t.datum === h ? '<em>heute</em>' : ''}
         <input type="date" value="${t.datum}" data-aktion="datum" aria-label="Datum ändern"></label>
-      ${t.uebertragen ? '<span class="badge" title="An die Einkaufsliste übertragen">🛒✓</span>' : ''}
+      ${t.einkauf ? '<span class="badge" title="Zutaten stehen auf der Einkaufsliste">🛒</span>' : ''}
       <button class="tagmenu" data-aktion="tagmenu" aria-label="Tag-Menü">⋯</button>
     </div>
     ${ms.map(mzHtml).join('')}
@@ -673,18 +706,18 @@ function tagHtml(t) {
 const OFFEN = new Set(); // aufgeklappte Gerichte (nur bis zum Schließen der App)
 function mzHtml(m) {
   const gs = m.gerichte || [], mehrere = gs.length > 1;
-  const zutVon = g => (g.zutaten || '').split('\n').map(parseZeile).filter(Boolean);
+  const zutVon = g => g.zutaten || [];
   const namen = (m.personen || []).map(id => (D.personen.find(p => p.id === id) || {}).name).filter(Boolean);
   const persText = namen.length ? namen.join(', ') + (m.gaeste ? ' + ' + m.gaeste : '') : '';
   const liste = zs => zs.length ? `<ul class="zut">${zs.map(p => `<li><span class="menge">${esc(mengeText(p.menge, p.einheit))}</span><span>${esc(p.name)}</span></li>`).join('')}</ul>` : '';
-  const gerichteHtml = (gs.length ? gs : [{ name: '', zutaten: '' }]).map((g, i) => {
+  const gerichteHtml = (gs.length ? gs : [{ name: '', zutaten: [] }]).map((g, i) => {
     const zs = zutVon(g), k = m.id + ':' + i, offen = OFFEN.has(k);
     return `<div class="gzeile"><div class="gericht">${esc(g.name || (mehrere ? 'Ohne Namen' : '—'))}</div>${zs.length
       ? `<button class="aufklapp" data-aktion="aufklapp" data-k="${k}" aria-expanded="${offen}">${offen ? '▾' : '▸'} ${zs.length} ${zs.length === 1 ? 'Zutat' : 'Zutaten'}</button>` : ''}</div>${offen ? liste(zs) : ''}`;
   }).join('');
   return `<div class="mz" data-aktion="mzedit" data-mz="${m.id}">
     <div class="mzkopf"><span class="art">${esc(m.art)}${m.zeit ? `<span class="uhr">${esc(m.zeit)} Uhr</span>` : ''}</span><span class="rechtsoben"><span class="pers">👤 ${anzahl(m)}</span><span class="griff" data-griff aria-label="Verschieben" title="Zum Verschieben ziehen">⠿</span></span></div>
-    ${(() => { const gt = (m.getraenke || '').split('\n').map(parseZeile).filter(Boolean);
+    ${(() => { const gt = m.getraenke || [];
       const sp = gt.length ? `<div class="getr"><div class="sptitel">Getränke</div><ul>${gt.map(p => `<li>${p.menge != null ? `<span class="menge">${esc(mengeText(p.menge, p.einheit))}</span> ` : ''}${esc(p.name)}</li>`).join('')}</ul></div>` : '';
       return `<div class="mzkoerper${sp ? ' zwei' : ''}"><div>${gerichteHtml}</div>${sp}</div>`; })()}
     ${persText ? `<div class="namen">${esc(persText)}</div>` : ''}
@@ -692,7 +725,7 @@ function mzHtml(m) {
   </div>`;
 }
 function tagHinzu() {
-  const t = { id: uid(), datum: naechstesDatum(), uebertragen: false, mahlzeiten: [] };
+  const t = { id: uid(), datum: naechstesDatum(), einkauf: false, mahlzeiten: [] };
   D.tage.push(t); speichern(); render();
   const el = document.querySelector(`[data-tag="${t.id}"]`);
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -752,13 +785,13 @@ document.addEventListener('pointercancel', ziehEnde);
 function tagMenu(t) {
   aktionen(datumText(t.datum, true), [
     { text: 'Tag kopieren (als nächsten Tag)', fn: () => {
-        const k = { id: uid(), datum: naechstesDatum(), uebertragen: false, manuell: t.manuell,
+        const k = { id: uid(), datum: naechstesDatum(), einkauf: false, manuell: t.manuell,
           mahlzeiten: t.mahlzeiten.map(m => Object.assign({}, m, { id: uid(), personen: [...m.personen], gerichte: m.gerichte.map(g => ({ ...g })) })) };
         D.tage.push(k); speichern(); render(); toast('Kopiert nach ' + datumText(k.datum, true)); } },
     ...(t.manuell ? [{ text: 'Reihenfolge wieder nach Uhrzeit', fn: () => { t.manuell = false; speichern(); render(); } }] : []),
-    t.uebertragen
-      ? { text: 'Markierung „übertragen“ entfernen', fn: () => { t.uebertragen = false; speichern(); render(); } }
-      : { text: 'Als „übertragen“ markieren', fn: () => { t.uebertragen = true; speichern(); render(); } },
+    t.einkauf
+      ? { text: '🛒 Nicht mehr für den Einkauf', fn: () => { t.einkauf = false; speichern(); render(); renderListe(); } }
+      : { text: '🛒 Für den Einkauf markieren', fn: () => { t.einkauf = true; speichern(); render(); renderListe(); } },
     { text: 'Tag löschen', gefahr: true, fn: () => {
         if (!t.mahlzeiten.length || confirm('Tag mit ' + t.mahlzeiten.length + ' Mahlzeit(en) löschen?')) {
           D.tage = D.tage.filter(x => x !== t); speichern(); render(); } } }
@@ -785,8 +818,8 @@ function oeffneMz(tagId, mzId) {
   zeigeArtChips();
   $('#gerichteListe').innerHTML = Object.values(D.gerichte).map(g => `<option value="${esc(g.name)}">`).join('');
   $('#mzZeit').value = m ? (m.zeit || '') : '';
-  zeigeGerichte(m && m.gerichte.length ? m.gerichte : [{ name: '', zutaten: '' }]);
-  $('#mzGetr').value = m ? (m.getraenke || '') : '';
+  zeigeGerichte(m && m.gerichte.length ? m.gerichte : [{ name: '', zutaten: [] }]);
+  setzeZeilen($('#mzGetr'), m ? m.getraenke : []);
   $('#mzNotiz').value = m ? m.notiz : '';
   $('#mzLoeschen').hidden = !m;
   renderPers();
@@ -809,21 +842,52 @@ function renderPers() {
   pruefeSkal();
 }
 function pruefeSkal() {
-  const n = anzahlMZ(), hat = leseGerichte().some(g => g.zutaten.trim()) || !!$('#mzGetr').value.trim();
+  const n = anzahlMZ(), hat = leseGerichte().some(g => g.zutaten.length) || leseZeilen($('#mzGetr')).length > 0;
   const offen = hat && MZ.basis && n && MZ.basis !== n;
   $('#mzSkalBox').hidden = !offen;
   if (offen) $('#mzSkal').textContent = `Mengen von ${MZ.basis} auf ${n} Personen umrechnen`;
   $('#mzBasisText').textContent = hat && MZ.basis ? `(Mengen für ${MZ.basis} ${MZ.basis === 1 ? 'Person' : 'Personen'})` : '';
 }
-const ZUT_PLATZHALTER = 'Eine Zutat pro Zeile, z. B.\n500 g Hackfleisch\n1 Dose Tomaten\n2 Zwiebeln\nSalz';
+/* Eingabezeilen: was · wie viel · Einheit */
+const zahlEdit = m => String(Math.round(m * 1000) / 1000).replace('.', ',');
+const einheitOptionen = e => EINHEITEN_WAHL.map(x => `<option value="${x}"${x === e ? ' selected' : ''}>${x || '–'}</option>`).join('');
+function zeileEdit(z) {
+  return `<div class="zrow"><input class="zwas" placeholder="Was" value="${esc(z.name)}" autocomplete="off">
+    <input class="zmenge" inputmode="decimal" placeholder="Menge" value="${z.menge == null ? '' : esc(zahlEdit(z.menge))}">
+    <select class="zeinh" aria-label="Einheit">${einheitOptionen(z.einheit)}</select>
+    <button type="button" class="zweg" aria-label="Zeile löschen">✕</button></div>`;
+}
+const LEER_ZEILE = { name: '', menge: null, einheit: '' };
+function setzeZeilen(box, liste) { box.innerHTML = [...liste, LEER_ZEILE].map(zeileEdit).join(''); }
+function leseZeilen(box) {
+  return [...box.querySelectorAll('.zrow')].map(r => {
+    const name = r.querySelector('.zwas').value.trim(), t = r.querySelector('.zmenge').value.trim(), m = t ? parseZahl(t) : null;
+    return { name, menge: m == null || isNaN(m) ? null : m, einheit: r.querySelector('.zeinh').value };
+  }).filter(z => z.name);
+}
+function leerzeileSichern(box) {
+  const rows = box.querySelectorAll('.zrow'), last = rows[rows.length - 1];
+  if (!last || last.querySelector('.zwas').value.trim() || last.querySelector('.zmenge').value.trim()) box.insertAdjacentHTML('beforeend', zeileEdit(LEER_ZEILE));
+}
 function blockHtml(g) {
   return `<div class="gblock">
     <div class="gkopf"><input class="gname" list="gerichteListe" autocomplete="off" placeholder="Gericht, z. B. Lasagne" value="${esc(g.name)}">
       <button type="button" class="gweg" aria-label="Gericht entfernen" title="Gericht entfernen">✕</button></div>
     <button type="button" class="btn klein guebern" hidden>Zutaten aus der Gerichte-Sammlung übernehmen</button>
-    <textarea class="gzut" rows="5" placeholder="${esc(ZUT_PLATZHALTER)}">${esc(g.zutaten)}</textarea>
+    <div class="zeilen gzut">${[...g.zutaten, LEER_ZEILE].map(zeileEdit).join('')}</div>
   </div>`;
 }
+// Eingaben in Zutaten- und Getränkezeilen (beide Bereiche)
+function zeilenEingabe(e) {
+  const box = e.target.closest('.zeilen'); if (!box) return false;
+  leerzeileSichern(box); if (!MZ.basis) MZ.basis = anzahlMZ() || null; pruefeSkal(); return true;
+}
+$('#mzGetr').addEventListener('input', zeilenEingabe);
+$('#mzGetr').addEventListener('change', zeilenEingabe);
+document.getElementById('dlgMahlzeit').addEventListener('click', e => {
+  const x = e.target.closest('.zweg'); if (!x) return;
+  const box = x.closest('.zeilen'); x.closest('.zrow').remove(); leerzeileSichern(box); pruefeSkal();
+});
 function zeigeGerichte(liste) {
   $('#mzGerichte').innerHTML = liste.map(blockHtml).join('');
   aktualisiereBloecke();
@@ -834,8 +898,7 @@ function aktualisiereBloecke() {
 }
 function leseGerichte() {
   return [...document.querySelectorAll('#mzGerichte .gblock')].map(b => ({
-    name: b.querySelector('.gname').value.trim(),
-    zutaten: b.querySelector('.gzut').value.split('\n').map(z => z.trimEnd()).join('\n').replace(/^\n+|\n+$/g, '') }));
+    name: b.querySelector('.gname').value.trim(), zutaten: leseZeilen(b.querySelector('.gzut')) }));
 }
 $('#mzPersChips').onclick = e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
@@ -845,13 +908,12 @@ $('#mzMinus').onclick = () => { if (MZ.gaeste > 0) { MZ.gaeste--; renderPers(); 
 $('#mzPlus').onclick = () => { MZ.gaeste++; renderPers(); };
 $('#mzSkal').onclick = () => {
   const n = anzahlMZ(), f = n / MZ.basis;
-  document.querySelectorAll('#mzGerichte .gzut, #mzGetr').forEach(t => t.value = skaliere(t.value, f));
+  document.querySelectorAll('#mzGerichte .gzut, #mzGetr').forEach(box => setzeZeilen(box, skaliere(leseZeilen(box), f)));
   MZ.basis = n; pruefeSkal(); toast('Mengen umgerechnet – bitte kurz prüfen');
 };
-$('#mzGetr').addEventListener('input', () => { if (!MZ.basis) MZ.basis = anzahlMZ() || null; pruefeSkal(); });
 $('#mzPasst').onclick = () => { MZ.basis = anzahlMZ(); pruefeSkal(); };
 $('#mzGerichtNeu').onclick = () => {
-  $('#mzGerichte').insertAdjacentHTML('beforeend', blockHtml({ name: '', zutaten: '' }));
+  $('#mzGerichte').insertAdjacentHTML('beforeend', blockHtml({ name: '', zutaten: [] }));
   aktualisiereBloecke();
   const neu = $('#mzGerichte').lastElementChild; neu.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   neu.querySelector('.gname').focus();
@@ -861,9 +923,9 @@ function uebernehme(b, g) {
   const n = anzahlMZ() || g.basis;
   // Basis der Mahlzeit: andere Gerichte mit Zutaten vorher auf die aktuelle Personenzahl bringen
   if (MZ.basis && MZ.basis !== n) {
-    document.querySelectorAll('#mzGerichte .gzut, #mzGetr').forEach(t => { if (t !== b.querySelector('.gzut') && t.value.trim()) t.value = skaliere(t.value, n / MZ.basis); });
+    document.querySelectorAll('#mzGerichte .gzut, #mzGetr').forEach(box => { if (box !== b.querySelector('.gzut')) setzeZeilen(box, skaliere(leseZeilen(box), n / MZ.basis)); });
   }
-  b.querySelector('.gzut').value = g.basis && n !== g.basis ? skaliere(g.zutaten, n / g.basis) : g.zutaten;
+  setzeZeilen(b.querySelector('.gzut'), g.basis && n !== g.basis ? skaliere(g.zutaten, n / g.basis) : g.zutaten);
   MZ.basis = n; b.dataset.uebernommen = b.querySelector('.gname').value.trim().toLowerCase();
   b.querySelector('.guebern').hidden = true; pruefeSkal();
   toast(g.basis && n !== g.basis ? `Zutaten übernommen (von ${g.basis} auf ${n} Personen umgerechnet)` : 'Zutaten übernommen');
@@ -871,29 +933,29 @@ function uebernehme(b, g) {
 function nameGeaendert(b) {
   const g = ausSammlung(b);
   if (g && b.dataset.uebernommen === b.querySelector('.gname').value.trim().toLowerCase()) { b.querySelector('.guebern').hidden = true; return; }
-  if (g && g.zutaten) { if (!b.querySelector('.gzut').value.trim()) uebernehme(b, g); else b.querySelector('.guebern').hidden = false; }
+  if (g && g.zutaten.length) { if (!leseZeilen(b.querySelector('.gzut')).length) uebernehme(b, g); else b.querySelector('.guebern').hidden = false; }
   else b.querySelector('.guebern').hidden = true;
 }
 $('#mzGerichte').addEventListener('input', e => {
   const b = e.target.closest('.gblock'); if (!b) return;
-  if (e.target.classList.contains('gzut')) { if (!MZ.basis) MZ.basis = anzahlMZ() || null; pruefeSkal(); }
-  else if (e.target.classList.contains('gname') && ausSammlung(b)) nameGeaendert(b);
+  if (zeilenEingabe(e)) return;
+  if (e.target.classList.contains('gname') && ausSammlung(b)) nameGeaendert(b);
 });
-$('#mzGerichte').addEventListener('change', e => { if (e.target.classList.contains('gname')) nameGeaendert(e.target.closest('.gblock')); });
+$('#mzGerichte').addEventListener('change', e => { if (e.target.classList.contains('gname')) nameGeaendert(e.target.closest('.gblock')); else zeilenEingabe(e); });
 $('#mzGerichte').addEventListener('click', e => {
   const b = e.target.closest('.gblock'); if (!b) return;
   if (e.target.closest('.guebern')) { const g = ausSammlung(b); if (g) uebernehme(b, g); }
   else if (e.target.closest('.gweg')) {
     const g = leseGerichte()[[...b.parentNode.children].indexOf(b)];
-    if ((g.name || g.zutaten) && !confirm('Gericht „' + (g.name || 'ohne Namen') + '“ aus dieser Mahlzeit entfernen?')) return;
+    if ((g.name || g.zutaten.length) && !confirm('Gericht „' + (g.name || 'ohne Namen') + '“ aus dieser Mahlzeit entfernen?')) return;
     b.remove(); aktualisiereBloecke(); pruefeSkal();
   }
 });
 $('#mzSpeichern').onclick = () => {
   const art = $('#mzArt').value.trim() || 'Mahlzeit', notiz = $('#mzNotiz').value.trim();
-  const gerichte = leseGerichte().filter(g => g.name || g.zutaten);
-  const getraenke = $('#mzGetr').value.split('\n').map(z => z.trim()).filter(Boolean).join('\n');
-  if (!gerichte.length && !getraenke) { toast('Bitte ein Gericht, Zutaten oder Getränke eintragen'); return; }
+  const gerichte = leseGerichte().filter(g => g.name || g.zutaten.length);
+  const getraenke = leseZeilen($('#mzGetr'));
+  if (!gerichte.length && !getraenke.length) { toast('Bitte ein Gericht, Zutaten oder Getränke eintragen'); return; }
   const neuTag = tagVon($('#mzTag').value), altTag = tagVon(MZ.tagId);
   let m;
   if (MZ.id) {
@@ -907,51 +969,20 @@ $('#mzSpeichern').onclick = () => {
     let i = 0; neuTag.mahlzeiten.forEach((x, k) => { if (sortZeit(x) <= sortZeit(m)) i = k + 1; });
     neuTag.mahlzeiten.splice(i, 0, m);
   }
-  gerichte.forEach(g => { if (g.name && g.zutaten) D.gerichte[g.name.toLowerCase()] = { name: g.name, zutaten: g.zutaten, basis: m.basis }; });
+  gerichte.forEach(g => { if (g.name && g.zutaten.length) D.gerichte[g.name.toLowerCase()] = { name: g.name, zutaten: g.zutaten, basis: m.basis }; });
   speichern(); render(); $('#dlgMahlzeit').close();
-  if (neuTag.uebertragen) toast('Hinweis: Dieser Tag wurde schon an die Einkaufsliste übertragen');
+  renderListe();
 };
 $('#mzLoeschen').onclick = () => {
   if (!confirm('Diese Mahlzeit löschen?')) return;
   const t = tagVon(MZ.tagId); t.mahlzeiten = t.mahlzeiten.filter(x => x.id !== MZ.id);
-  speichern(); render(); $('#dlgMahlzeit').close();
+  speichern(); render(); renderListe(); $('#dlgMahlzeit').close();
 };
 
-/* ---------- Einkauf ---------- */
-const EK = { tage: new Set(), aus: new Set() };
-function oeffneEinkauf() {
-  const h = heute();
-  EK.tage = new Set(D.tage.filter(t => t.datum >= h && !t.uebertragen && t.mahlzeiten.length).map(t => t.id));
-  EK.aus = new Set();
-  renderEinkauf();
-  $('#dlgEinkauf').showModal();
-  $('#dlgEinkauf').scrollTop = 0;
-}
-function renderEinkauf() {
-  const h = heute();
-  const tage = D.tage.filter(t => t.mahlzeiten.length && (t.datum >= h || D.einst.frueherZeigen || EK.tage.has(t.id)));
-  $('#ekTage').innerHTML = tage.length
-    ? tage.map(t => `<button type="button" class="chip${EK.tage.has(t.id) ? ' an' : ''}" data-t="${t.id}">${esc(datumText(t.datum, false))}${t.uebertragen ? ' <small>🛒✓</small>' : ''}</button>`).join('')
-    : '<span class="hinweis">Noch keine Tage mit Mahlzeiten.</span>';
-  const liste = sammle(EK.tage);
-  const an = liste.filter(i => !EK.aus.has(i.key)).length;
-  $('#ekAnzahl').textContent = liste.length ? `Zutaten (${an} von ${liste.length} werden übertragen)` : 'Zutaten';
-  $('#ekListe').innerHTML = liste.length ? liste.map(i => `<li class="${EK.aus.has(i.key) ? 'aus' : ''}"><label>
-      <input type="checkbox" data-k="${esc(i.key)}"${EK.aus.has(i.key) ? ' checked' : ''}>
-      <span class="txt">${esc(zeileText(i))}<small>${esc(i.quellen.join(' · '))}</small></span></label></li>`).join('')
-    : '<li class="hinweis" style="padding:8px 0">Keine Zutaten für die gewählten Tage.</li>';
-}
-$('#ekTage').onclick = e => {
-  const b = e.target.closest('[data-t]'); if (!b) return;
-  const id = b.dataset.t; EK.tage.has(id) ? EK.tage.delete(id) : EK.tage.add(id); renderEinkauf();
-};
-$('#ekListe').onchange = e => {
-  const k = e.target.dataset.k; if (k == null) return;
-  e.target.checked ? EK.aus.add(k) : EK.aus.delete(k); renderEinkauf();
-};
-function einkaufZeilen() {        // Text der offenen Artikel der gemeinsamen Liste
-  return offeneArtikel().map(zeileText);
-}
+/* ---------- Einkaufslisten ----------
+   - Mehrere Listen (Supermarkt fest, weitere frei). Eigene Artikel liegen in D.liste (mit Feld "liste").
+   - Zutaten aus dem Plan werden NICHT kopiert, sondern laufend aus den für den Einkauf markierten Tagen berechnet:
+     jede Zutat genau einmal. D.planStatus[schlüssel] merkt Liste, Gekauftes (je Mahlzeit) und „ausgeblendet“. */
 async function kopiere(t) {
   try { await navigator.clipboard.writeText(t); return true; }
   catch (e) {
@@ -961,79 +992,148 @@ async function kopiere(t) {
     ta.remove(); return ok;
   }
 }
-$('#ekUebernehmen').onclick = () => {
-  const gewaehlt = sammle(EK.tage).filter(i => !EK.aus.has(i.key));
-  const extra = $('#ekExtra').value.split('\n').map(parseZeile).filter(p => p && p.name);
-  if (!gewaehlt.length && !extra.length) { toast('Nichts ausgewählt'); return; }
-  gewaehlt.forEach(i => addiere({ name: i.name, menge: i.menge, einheit: i.einheit, quellen: i.quellen }));
-  extra.forEach(p => addiere(Object.assign(p, { quellen: [] })));
-  D.tage.forEach(t => { if (EK.tage.has(t.id)) t.uebertragen = true; });
-  $('#ekExtra').value = '';
-  speichern(); render(); $('#dlgEinkauf').close(); renderListe();
-  toast((gewaehlt.length + extra.length) + ' Artikel übernommen');
-};
-
-/* ---------- Gemeinsame Einkaufsliste ---------- */
 function basisEinheit(menge, einheit) {
   if (menge != null && BASIS[einheit]) return [menge * BASIS[einheit][1], BASIS[einheit][0]];
   return [menge, einheit];
 }
-function addiere(p) {
+const listeDa = id => D.listen.some(l => l.id === id) ? id : 'supermarkt';
+function planArtikel() {
+  const ids = new Set(D.tage.filter(t => t.einkauf).map(t => t.id));
+  return sammle(ids).map(i => {
+    const st = D.planStatus[i.key] || {}, g = st.gekauft || {};
+    let offen = i.menge == null ? null : 0, fertig = true;
+    for (const [mid, m] of Object.entries(i.beitraege)) {
+      const b = g[mid];
+      if (m == null) { if (b === undefined) fertig = false; }
+      else { const rest = m - (typeof b === 'number' ? b : 0); if (rest > 1e-6) { fertig = false; offen += rest; } }
+    }
+    return { plan: true, id: 'a:' + i.key, key: i.key, name: i.name, einheit: i.einheit, menge: fertig ? i.menge : offen,
+             gesamt: i.menge, quellen: i.quellen, beitraege: i.beitraege, liste: listeDa(st.liste), erledigt: fertig, aus: !!st.aus };
+  });
+}
+function alleArtikel() {
+  return [...D.liste.map(i => Object.assign({}, i, { liste: listeDa(i.liste) })), ...planArtikel()];
+}
+function addiere(p, liste) {
   const [menge, einheit] = basisEinheit(p.menge, p.einheit);
   const nk = p.name.trim().toLowerCase().replace(/\s+/g, ' ');
-  const da = D.liste.find(i => !i.erledigt && i.name.toLowerCase().replace(/\s+/g, ' ') === nk && (i.einheit === einheit || i.menge == null || menge == null));
-  if (da) {
-    if (menge != null) { if (da.menge == null) { da.menge = menge; da.einheit = einheit; } else da.menge += menge; }
-    (p.quellen || []).forEach(q => { if (!da.quellen.includes(q)) da.quellen.push(q); });
-  } else D.liste.push({ id: uid(), name: p.name.trim(), menge, einheit, erledigt: false, quellen: [...(p.quellen || [])] });
+  const da = D.liste.find(i => !i.erledigt && listeDa(i.liste) === liste && i.name.toLowerCase().replace(/\s+/g, ' ') === nk && (i.einheit === einheit || i.menge == null || menge == null));
+  if (da) { if (menge != null) { if (da.menge == null) { da.menge = menge; da.einheit = einheit; } else da.menge += menge; } }
+  else D.liste.push({ id: uid(), name: p.name.trim(), menge, einheit, erledigt: false, quellen: [], liste });
+}
+function planStatus(key) { return D.planStatus[key] || (D.planStatus[key] = { liste: 'supermarkt', gekauft: {}, aus: false }); }
+function setzeErledigt(id, an) {
+  if (id.startsWith('a:')) {
+    const a = planArtikel().find(x => x.id === id); if (!a) return;
+    const st = planStatus(a.key);
+    st.gekauft = an ? Object.fromEntries(Object.entries(a.beitraege).map(([m, v]) => [m, v == null ? 0 : v])) : {};
+    st.aus = false;
+  } else { const i = D.liste.find(x => x.id === id); if (i) i.erledigt = an; }
+}
+function verschiebe(id, ziel) {
+  if (id.startsWith('a:')) planStatus(id.slice(2)).liste = ziel;
+  else { const i = D.liste.find(x => x.id === id); if (i) i.liste = ziel; }
 }
 const nachName = (a, b) => a.name.localeCompare(b.name, 'de');
-const offeneArtikel = () => D.liste.filter(i => !i.erledigt).sort(nachName);
-function zeigeAnzahl() { const n = D.liste.filter(i => !i.erledigt).length; $('#listeAnz').textContent = n ? n : ''; }
+const aktListe = () => listeDa(D.einst.aktListe);
+function zeigeAnzahl() { const n = alleArtikel().filter(i => !i.erledigt).length; $('#listeAnz').textContent = n ? n : ''; }
 function liHtml(i) {
-  return `<li class="${i.erledigt ? 'erledigt' : ''}"><label><input type="checkbox" data-li="${i.id}"${i.erledigt ? ' checked' : ''}>
-    <span class="txt">${esc(zeileText(i))}${i.quellen.length ? `<small>${esc(i.quellen.join(' · '))}</small>` : ''}</span></label>
-    <button class="liweg" data-liweg="${i.id}" aria-label="Artikel löschen">✕</button></li>`;
+  return `<li class="${i.erledigt ? 'erledigt' : ''}"><label><input type="checkbox" data-li="${esc(i.id)}"${i.erledigt ? ' checked' : ''}>
+    <span class="txt">${esc(zeileText(i))}${i.plan ? '<span class="planmarke">Plan</span>' : ''}${i.quellen.length ? `<small>${esc(i.quellen.join(' · '))}</small>` : ''}</span></label>
+    ${D.listen.length > 1 ? `<button class="liknopf" data-livers="${esc(i.id)}" aria-label="In andere Liste verschieben" title="Verschieben">⇄</button>` : ''}
+    ${i.plan ? '' : `<button class="liknopf" data-liweg="${esc(i.id)}" aria-label="Artikel löschen" title="Löschen">✕</button>`}</li>`;
 }
 function renderListe() {
   zeigeAnzahl();
   if (!$('#dlgListe').open) return;
-  const offen = offeneArtikel(), erl = D.liste.filter(i => i.erledigt).sort(nachName);
-  $('#liOffen').innerHTML = offen.length ? offen.map(liHtml).join('') : '<li class="hinweis" style="padding:10px 0">Die Liste ist leer. Unten „＋ Zutaten aus dem Plan“ oder oben einen Artikel eintragen.</li>';
+  const alle = alleArtikel(), akt = aktListe();
+  $('#liTabs').innerHTML = D.listen.map(l => { const n = alle.filter(i => i.liste === l.id && !i.erledigt).length;
+    return `<button class="chip${l.id === akt ? ' an' : ''}" data-tab="${esc(l.id)}">${esc(l.name)}${n ? `<small>${n}</small>` : ''}</button>`; }).join('')
+    + '<button class="chip" data-tab="+" aria-label="Neue Liste">＋</button>';
+  const h = heute();
+  const tage = D.tage.filter(t => t.mahlzeiten.length && (t.datum >= h || t.einkauf));
+  const markiert = D.tage.filter(t => t.einkauf);
+  $('#liPlanInfo').textContent = markiert.length ? markiert.map(t => datumText(t.datum, false).split(',')[0] + ' ' + ausIso(t.datum).getDate() + '.').join(', ') : 'keine Tage gewählt';
+  $('#liTage').innerHTML = tage.length ? tage.map(t => `<button type="button" class="chip${t.einkauf ? ' an' : ''}" data-tag="${t.id}">${t.einkauf ? '🛒 ' : ''}${esc(datumText(t.datum, false))}</button>`).join('')
+    : '<span class="hinweis">Noch keine Tage mit Mahlzeiten.</span>';
+  const hier = alle.filter(i => i.liste === akt);
+  const offen = hier.filter(i => !i.erledigt).sort(nachName), erl = hier.filter(i => i.erledigt && !i.aus).sort(nachName);
+  $('#liOffen').innerHTML = offen.length ? offen.map(liHtml).join('')
+    : '<li class="hinweis" style="padding:10px 0">Nichts offen. ' + (akt === 'supermarkt' ? 'Oben unter „Aus dem Plan“ Tage wählen oder' : 'Oben') + ' einen Artikel eintragen.</li>';
   $('#liErledigtBox').hidden = !erl.length;
   $('#liErlTitel').textContent = 'Erledigt (' + erl.length + ')';
   $('#liErledigt').innerHTML = erl.map(liHtml).join('');
 }
-function oeffneListe() { $('#dlgListe').showModal(); renderListe(); $('#dlgListe').scrollTop = 0; abgleich(); }
+function oeffneListe() {
+  $('#liPlanBox').open = !D.tage.some(t => t.einkauf);
+  $('#dlgListe').showModal(); renderListe(); $('#dlgListe').scrollTop = 0; abgleich();
+}
 $('#btnListe').onclick = oeffneListe;
 $('#dlgListe').addEventListener('change', e => {
   const id = e.target.dataset.li; if (!id) return;
-  const i = D.liste.find(x => x.id === id); if (!i) return;
-  i.erledigt = e.target.checked; speichern(); renderListe();
+  setzeErledigt(id, e.target.checked); speichern(); renderListe();
 });
 $('#dlgListe').addEventListener('click', e => {
-  const b = e.target.closest('[data-liweg]'); if (!b) return;
-  D.liste = D.liste.filter(x => x.id !== b.dataset.liweg); speichern(); renderListe();
+  const tab = e.target.closest('[data-tab]'), tag = e.target.closest('#liTage [data-tag]');
+  const weg = e.target.closest('[data-liweg]'), vers = e.target.closest('[data-livers]');
+  if (tab) {
+    if (tab.dataset.tab === '+') { neueListe(); return; }
+    D.einst.aktListe = tab.dataset.tab; ablegenLokal(); renderListe();
+  } else if (tag) {
+    const t = tagVon(tag.dataset.tag); t.einkauf = !t.einkauf; speichern(); render(); renderListe();
+  } else if (weg) {
+    D.liste = D.liste.filter(x => x.id !== weg.dataset.liweg); speichern(); renderListe();
+  } else if (vers) {
+    const id = vers.dataset.livers, a = alleArtikel().find(x => x.id === id); if (!a) return;
+    aktionen('„' + a.name + '“ verschieben nach …', D.listen.filter(l => l.id !== a.liste).map(l => ({ text: l.name,
+      fn: () => { verschiebe(id, l.id); speichern(); renderListe(); toast('Verschoben nach ' + l.name); } })));
+  }
 });
-function liHinzu() {
-  const p = parseZeile($('#liNeu').value); if (!p || !p.name) return;
-  addiere(Object.assign(p, { quellen: [] })); $('#liNeu').value = ''; speichern(); renderListe(); $('#liNeu').focus();
+function neueListe() {
+  const n = (prompt('Name der neuen Liste (z. B. Baumarkt):') || '').trim(); if (!n) return;
+  if (D.listen.some(l => l.name.toLowerCase() === n.toLowerCase())) { toast('Diese Liste gibt es schon'); return; }
+  const l = { id: uid(), name: n, nr: Date.now() }; D.listen.push(l); D.einst.aktListe = l.id; speichern(); renderListe();
 }
+$('#liListeMenu').onclick = () => {
+  const l = D.listen.find(x => x.id === aktListe());
+  const punkte = [{ text: '＋ Neue Liste', fn: neueListe }];
+  if (l.id !== 'supermarkt') {
+    punkte.push({ text: 'Umbenennen', fn: () => { const n = (prompt('Neuer Name:', l.name) || '').trim(); if (n) { l.name = n; speichern(); renderListe(); } } });
+    punkte.push({ text: 'Liste löschen', gefahr: true, fn: () => {
+      if (!confirm('Liste „' + l.name + '“ löschen? Ihre Artikel kommen in „Supermarkt“.')) return;
+      D.liste.forEach(i => { if (i.liste === l.id) i.liste = 'supermarkt'; });
+      Object.values(D.planStatus).forEach(st => { if (st.liste === l.id) st.liste = 'supermarkt'; });
+      D.listen = D.listen.filter(x => x !== l); D.einst.aktListe = 'supermarkt'; speichern(); renderListe(); } });
+  }
+  aktionen('Liste „' + l.name + '“', punkte);
+};
+function liHinzu() {
+  const name = $('#liNeu').value.trim(); if (!name) { $('#liNeu').focus(); return; }
+  const t = $('#liMenge').value.trim(), m = t ? parseZahl(t) : null;
+  addiere({ name, menge: m == null || isNaN(m) ? null : m, einheit: $('#liEinh').value }, aktListe());
+  $('#liNeu').value = ''; $('#liMenge').value = ''; $('#liEinh').value = '';
+  speichern(); renderListe(); $('#liNeu').focus();
+}
+$('#liEinh').innerHTML = einheitOptionen('');
+$('#liMenge').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); liHinzu(); } });
 $('#liAdd').onclick = liHinzu;
 $('#liNeu').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); liHinzu(); } });
 $('#liAufraeumen').onclick = () => {
-  const n = D.liste.filter(i => i.erledigt).length;
-  if (!confirm(n + ' erledigte Artikel entfernen? (Auch auf den anderen Geräten)')) return;
-  D.liste = D.liste.filter(i => !i.erledigt); speichern(); renderListe();
+  const akt = aktListe(), erl = alleArtikel().filter(i => i.liste === akt && i.erledigt && !i.aus);
+  if (!confirm(erl.length + ' erledigte Artikel entfernen? (Auch auf den anderen Geräten)')) return;
+  D.liste = D.liste.filter(i => !(listeDa(i.liste) === akt && i.erledigt));
+  erl.filter(i => i.plan).forEach(i => { planStatus(i.key).aus = true; });
+  const aktiv = new Set(planArtikel().map(i => i.key));          // Merker zu Zutaten, die nicht mehr im Plan sind, aufräumen
+  for (const k in D.planStatus) if (!aktiv.has(k)) delete D.planStatus[k];
+  speichern(); renderListe();
 };
-$('#liAusPlan').onclick = oeffneEinkauf;
 $('#liText').onclick = async () => {
-  const zeilen = einkaufZeilen(); if (!zeilen.length) { toast('Keine offenen Artikel'); return; }
+  const zeilen = alleArtikel().filter(i => i.liste === aktListe() && !i.erledigt).sort(nachName).map(zeileText);
+  if (!zeilen.length) { toast('Keine offenen Artikel'); return; }
   const text = zeilen.join('\n');
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   toast(await kopiere(text) ? zeilen.length + ' Artikel kopiert' : 'Kopieren nicht möglich');
 };
-
 
 /* ---------- Teilen: verschlüsselter Abgleich über den Briefkasten ----------
    - Das erste Gerät erzeugt einen zufälligen 256-Bit-Schlüssel und zeigt ihn als QR-Code (MNP1: + 56 Zeichen).
@@ -1120,7 +1220,6 @@ async function uebernimm(e) {
   if (zusammengelegt || vgl(D) !== vgl(normalisiere(entfernt))) TEIL.offen = true;
   ablegenLokal(); speichereTeilen();
   render(); renderListe();
-  if ($('#dlgEinkauf').open) renderEinkauf();
 }
 async function abgleich() {
   if (!TEIL) return;
@@ -1362,6 +1461,7 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add
 // Mitternacht oder Rückkehr in die App: „heute“ neu bestimmen
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); abgleich(); } });
 
+D = laden(); SNAP = datensaetze(D);
 render(); zeigeAnzahl(); zeigeStatus(); abgleich();
 
 /* ---------- Offline und Updates ---------- */
