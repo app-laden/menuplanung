@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Menüplanung">
+<meta name="theme-color" content="#2f6f4e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Menüplanung</title>
+<style>
+:root{
+  --gruen:#2f6f4e; --gruen-hell:#e3efe8; --hg:#f6f4ef; --karte:#fff; --text:#222; --grau:#6b6b6b;
+  --linie:#ddd8cc; --rot:#b3261e; --akzent:#c8791a;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{--hg:#171a18;--karte:#232825;--text:#ececec;--grau:#a3a3a3;--linie:#3a403c;--gruen-hell:#2a3a31;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--hg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text);background:var(--karte);border:1px solid var(--linie);border-radius:10px;padding:10px;width:100%}
+textarea{resize:vertical}
+#kopf{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;
+  padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 8px calc(12px + var(--sal));background:var(--gruen);color:#fff}
+#kopf h1{flex:1;margin:0;font-size:1.2rem;font-weight:650}
+.kopfbtn{background:rgba(255,255,255,.15);border:0;border-radius:10px;min-width:44px;height:40px;font-size:1.15rem;color:#fff}
+.kopfbtn.breit{padding:0 12px;font-size:1rem;font-weight:600}
+#updateLeiste{background:#1f8f4a;color:#fff;text-align:center;padding:10px;font-weight:600;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90px + var(--sab)) calc(12px + var(--sal))}
+.tipp{background:var(--gruen-hell);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:.95rem}
+.tipp button{margin-top:6px}
+.link{background:none;border:0;color:var(--gruen);text-decoration:underline;padding:6px 0;margin-bottom:6px}
+@media (prefers-color-scheme:dark){.link{color:#8fd1ad}}
+.leer{color:var(--grau);text-align:center;padding:30px 10px}
+.tag{background:var(--karte);border:1px solid var(--linie);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.tag.heute{border-color:var(--gruen);box-shadow:0 0 0 1px var(--gruen)}
+.tag.vergangen{opacity:.6}
+.tagkopf{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;background:var(--gruen-hell)}
+.datum{position:relative;flex:1;font-weight:650;font-size:1.05rem;display:flex;align-items:center;gap:8px;cursor:pointer}
+.datum em{font-style:normal;font-size:.75rem;background:var(--gruen);color:#fff;border-radius:6px;padding:1px 6px}
+.datum input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0;cursor:pointer}
+.badge{font-size:.8rem;background:var(--karte);border-radius:8px;padding:2px 7px;color:var(--gruen);font-weight:600}
+.tagmenu{background:none;border:0;font-size:1.3rem;width:40px;height:36px;border-radius:8px}
+.mz{padding:10px 14px;border-top:1px solid var(--linie);cursor:pointer}
+.mz:active{background:var(--gruen-hell)}
+.mzkopf{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--grau);text-transform:uppercase;letter-spacing:.03em}
+.pers{text-transform:none;letter-spacing:0;font-size:.85rem;background:var(--hg);border-radius:8px;padding:1px 8px}
+.gericht{font-weight:600;font-size:1.05rem;margin:2px 0}
+.namen{font-size:.82rem;color:var(--grau)}
+.zut{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:1px;font-size:.92rem}
+.zut li{display:contents}
+.zut .menge{text-align:right;color:var(--grau);white-space:nowrap}
+.notiz{font-size:.85rem;color:var(--grau);font-style:italic;margin-top:4px;white-space:pre-wrap}
+.mzneu{display:block;width:100%;border:0;border-top:1px dashed var(--linie);background:none;padding:10px;color:var(--gruen);font-weight:600}
+@media (prefers-color-scheme:dark){.mzneu{color:#8fd1ad}}
+.gross{display:block;width:100%;padding:14px;border-radius:14px;border:2px dashed var(--gruen);background:none;color:var(--gruen);font-weight:650;font-size:1rem}
+@media (prefers-color-scheme:dark){.gross{color:#8fd1ad;border-color:#8fd1ad}}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100vh - 30px - var(--sat) - var(--sab));background:var(--karte);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlgkopf{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--karte);border-bottom:1px solid var(--linie)}
+.dlgkopf h2{flex:1;margin:0;font-size:1.1rem}
+.dlginhalt{padding:12px 14px}
+.dlgfuss{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 14px;background:var(--karte);border-top:1px solid var(--linie);flex-wrap:wrap}
+.feld{margin-bottom:12px}
+.feld>label,.feldtitel{display:block;font-size:.82rem;color:var(--grau);margin-bottom:4px;font-weight:600}
+.zeile{display:flex;gap:8px}
+.zeile>*{flex:1}
+.btn{border:1px solid var(--linie);background:var(--karte);border-radius:10px;padding:10px 14px;font-weight:600}
+.btn.primaer{background:var(--gruen);border-color:var(--gruen);color:#fff}
+.btn.gefahr{color:var(--rot);border-color:var(--rot)}
+.btn.klein{padding:6px 10px;font-size:.9rem}
+.rechts{margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{border:1px solid var(--linie);background:var(--hg);border-radius:20px;padding:7px 14px}
+.chip.an{background:var(--gruen);border-color:var(--gruen);color:#fff}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:40px;height:40px;border-radius:10px;border:1px solid var(--linie);background:var(--hg);font-size:1.2rem}
+.stepper b{min-width:24px;text-align:center}
+.summe{margin-left:auto;font-weight:650;color:var(--gruen)}
+.hinweis{font-size:.85rem;color:var(--grau);margin:4px 0 0}
+.skalbox{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.liste{list-style:none;margin:0 0 8px;padding:0}
+.liste li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--linie)}
+.liste li span{flex:1}
+.liste li button{border:0;background:var(--hg);border-radius:8px;width:34px;height:32px}
+.liste li.leer{color:var(--grau);justify-content:flex-start;padding:6px 0}
+.ekliste{list-style:none;margin:0;padding:0}
+.ekliste li{border-bottom:1px solid var(--linie)}
+.ekliste label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.ekliste input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--gruen)}
+.ekliste .txt{flex:1}
+.ekliste small{display:block;color:var(--grau);font-size:.78rem}
+.ekliste li.aus .txt{text-decoration:line-through;color:var(--grau)}
+.ektage{display:flex;flex-wrap:wrap;gap:6px}
+.ektage .chip small{opacity:.8}
+.uebertragen{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.uebertragen .primaer{grid-column:1/-1}
+details{margin-bottom:10px}
+summary{cursor:pointer;font-weight:600;padding:6px 0}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 14px 0;border-bottom:1px solid var(--linie);position:sticky;top:53px;background:var(--karte);z-index:1}
+.tabs button{border:0;background:none;padding:8px 10px;border-bottom:3px solid transparent;white-space:nowrap;font-size:.92rem}
+.tabs button.an{border-color:var(--gruen);font-weight:650}
+.hilfe h3{font-size:1rem;margin:14px 0 6px}
+.hilfe p,.hilfe li{font-size:.94rem}
+.hilfe ol,.hilfe ul{padding-left:20px}
+.akliste{display:flex;flex-direction:column;gap:8px}
+.akliste button{border:1px solid var(--linie);background:var(--hg);border-radius:10px;padding:12px;text-align:left;font-weight:600}
+.akliste button.gefahr{color:var(--rot)}
+#toast{position:fixed;left:50%;bottom:calc(24px + var(--sab));transform:translateX(-50%) translateY(20px);background:#333;color:#fff;
+  padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:90vw;text-align:center}
+#toast.an{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header id="kopf">
+  <h1>Menüplanung</h1>
+  <button id="btnEinkauf" class="kopfbtn breit" title="Einkaufsliste erstellen">🛒 Einkauf</button>
+  <button id="btnEinst" class="kopfbtn" title="Einstellungen" aria-label="Einstellungen">⚙︎</button>
+  <button id="btnHilfe" class="kopfbtn" title="Hilfe" aria-label="Hilfe">?</button>
+</header>
+<div id="updateLeiste" hidden>Neue Version bereit – hier tippen</div>
+<main>
+  <div id="tippPersonen" class="tipp" hidden>
+    Tipp: Unter ⚙︎ die Personen im Haushalt eintragen. Dann lassen sie sich bei jeder Mahlzeit an- und abwählen.<br>
+    <button class="btn klein" id="btnTippEinst">Personen eintragen</button>
+  </div>
+  <div id="frueher"></div>
+  <div id="tage"></div>
+  <button id="btnTagNeu" class="gross">+ Tag hinzufügen</button>
+</main>
+
+<!-- Mahlzeit -->
+<dialog id="dlgMahlzeit">
+  <div class="dlgkopf"><h2 id="mzTitel">Mahlzeit</h2><button class="btn klein" data-schliessen>✕</button></div>
+  <div class="dlginhalt">
+    <div class="zeile">
+      <div class="feld"><label for="mzTag">Tag</label><select id="mzTag"></select></div>
+      <div class="feld"><label for="mzArt">Mahlzeit</label><select id="mzArt"></select></div>
+    </div>
+    <div class="feld">
+      <label for="mzGericht">Gericht</label>
+      <input id="mzGericht" list="gerichteListe" autocomplete="off" placeholder="z. B. Lasagne">
+      <datalist id="gerichteListe"></datalist>
+      <div class="skalbox"><button type="button" class="btn klein" id="mzUebernehmen" hidden>Zutaten aus der Gerichte-Sammlung übernehmen</button></div>
+    </div>
+    <div class="feld">
+      <span class="feldtitel">Wer isst mit?</span>
+      <div class="chips" id="mzPersChips"></div>
+      <div class="stepper">
+        <span id="mzGaesteLabel">Gäste / weitere</span>
+        <button type="button" id="mzMinus" aria-label="weniger">−</button><b id="mzGaeste">0</b><button type="button" id="mzPlus" aria-label="mehr">+</button>
+        <span class="summe" id="mzSumme"></span>
+      </div>
+    </div>
+    <div class="feld">
+      <label for="mzZut">Zutaten <span id="mzBasisText"></span></label>
+      <textarea id="mzZut" rows="7" placeholder="Eine Zutat pro Zeile, z. B.&#10;500 g Hackfleisch&#10;1 Dose Tomaten&#10;2 Zwiebeln&#10;Salz"></textarea>
+      <div class="skalbox" id="mzSkalBox" hidden>
+        <button type="button" class="btn klein primaer" id="mzSkal">Umrechnen</button>
+        <button type="button" class="btn klein" id="mzPasst">Mengen passen so</button>
+      </div>
+      <p class="hinweis">Eine Zutat pro Zeile: Menge, Einheit, Zutat. Ohne Menge geht auch („Salz“).</p>
+    </div>
+    <div class="feld"><label for="mzNotiz">Notiz</label><textarea id="mzNotiz" rows="2" placeholder="z. B. Rezept S. 42, vegetarische Variante für …"></textarea></div>
+  </div>
+  <div class="dlgfuss">
+    <button class="btn gefahr" id="mzLoeschen">Löschen</button>
+    <button class="btn rechts" data-schliessen>Abbrechen</button>
+    <button class="btn primaer" id="mzSpeichern">Speichern</button>
+  </div>
+</dialog>
+
+<!-- Einkauf -->
+<dialog id="dlgEinkauf">
+  <div class="dlgkopf"><h2>Einkaufsliste</h2><button class="btn klein" data-schliessen>✕</button></div>
+  <div class="dlginhalt">
+    <div class="feld"><span class="feldtitel">Für welche Tage?</span><div class="ektage" id="ekTage"></div></div>
+    <div class="feld"><span class="feldtitel" id="ekAnzahl">Zutaten</span>
+      <p class="hinweis" style="margin:0 0 6px">Was schon im Haus ist, abhaken (durchgestrichen = wird nicht übertragen).</p>
+      <ul class="ekliste" id="ekListe"></ul>
+    </div>
+    <div class="feld"><label for="ekExtra">Weitere Artikel (eine Zeile je Artikel)</label><textarea id="ekExtra" rows="3" placeholder="z. B. Milch&#10;Brot"></textarea></div>
+  </div>
+  <div class="dlgfuss">
+    <div class="uebertragen">
+      <button class="btn primaer" id="ekKurz">➜ In die Einkaufsliste eintragen</button>
+      <button class="btn" id="ekTeilen">Teilen …</button>
+      <button class="btn" id="ekKopieren">Kopieren</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Einstellungen -->
+<dialog id="dlgEinst">
+  <div class="dlgkopf"><h2>Einstellungen</h2><button class="btn klein" data-schliessen>✕</button></div>
+  <div class="dlginhalt">
+    <div class="feld"><span class="feldtitel">Personen im Haushalt</span>
+      <ul class="liste" id="esPersonen"></ul>
+      <div class="zeile"><input id="esPersNeu" placeholder="Name"><button class="btn" id="esPersAdd" style="flex:none">Hinzufügen</button></div>
+    </div>
+    <div class="feld"><span class="feldtitel">Mahlzeiten (Reihenfolge am Tag)</span>
+      <ul class="liste" id="esArten"></ul>
+      <div class="zeile"><input id="esArtNeu" placeholder="z. B. Vesper"><button class="btn" id="esArtAdd" style="flex:none">Hinzufügen</button></div>
+    </div>
+    <div class="feld"><label for="esKurz">Name des Kurzbefehls (iPhone/iPad/Mac)</label><input id="esKurz">
+      <p class="hinweis">Muss genau so heißen wie der Kurzbefehl in der App „Kurzbefehle“. Einrichtung: ? → Einkaufsliste.</p></div>
+    <div class="feld"><label for="esFormat">Schreibweise der Einträge</label>
+      <select id="esFormat"><option value="menge">500 g Hackfleisch</option><option value="name">Hackfleisch (500 g)</option></select></div>
+    <details><summary>Gerichte-Sammlung (<span id="esGerAnz">0</span>)</summary>
+      <p class="hinweis">Jedes gespeicherte Gericht mit Zutaten landet hier und wird beim Tippen des Namens vorgeschlagen. Ändern: Gericht in einer Mahlzeit bearbeiten und speichern.</p>
+      <ul class="liste" id="esGerichte"></ul>
+    </details>
+    <div class="feld"><span class="feldtitel">Daten</span>
+      <div class="zeile" style="flex-wrap:wrap">
+        <button class="btn" id="esExport">Sichern (Datei)</button>
+        <button class="btn" id="esImport">Öffnen (Datei)</button>
+      </div>
+      <div class="zeile" style="flex-wrap:wrap;margin-top:8px">
+        <button class="btn" id="esAlt">Vergangene Tage löschen</button>
+        <button class="btn gefahr" id="esAlles">Alles löschen</button>
+      </div>
+      <p class="hinweis">Die Daten liegen nur auf diesem Gerät. Zum Weitergeben an ein anderes Gerät „Sichern“ und dort „Öffnen“.</p>
+    </div>
+    <p class="hinweis">Version <span id="esVersion"></span></p>
+  </div>
+</dialog>
+
+<!-- Aktionen -->
+<dialog id="dlgAktion">
+  <div class="dlgkopf"><h2 id="akTitel"></h2><button class="btn klein" data-schliessen>✕</button></div>
+  <div class="dlginhalt"><div class="akliste" id="akListe"></div></div>
+</dialog>
+
+<!-- Hilfe -->
+<dialog id="dlgHilfe">
+  <div class="dlgkopf"><h2>Hilfe</h2><button class="btn klein" data-schliessen>✕</button></div>
+  <div class="tabs" id="hilfeTabs">
+    <button data-tab="bed" class="an">Bedienung</button>
+    <button data-tab="ek">Einkaufsliste</button>
+    <button data-tab="inst">Installation</button>
+    <button data-tab="ds">Datenschutz &amp; Haftung</button>
+    <button data-tab="ueber">Über diese App</button>
+  </div>
+  <div class="dlginhalt hilfe">
+    <section data-seite="bed">
+      <h3>Tage planen</h3>
+      <ul>
+        <li><b>+ Tag hinzufügen</b> legt den nächsten Tag an (am Anfang heute, danach immer der Tag nach dem letzten).</li>
+        <li>Auf das <b>Datum</b> tippen, um es zu ändern. Die Tage stehen immer nach Datum sortiert.</li>
+        <li><b>⋯</b> am Tag: Tag kopieren (als nächsten Tag), Markierung „übertragen“ ändern, Tag löschen.</li>
+        <li>Vergangene Tage werden ausgeblendet („Frühere Tage anzeigen“ holt sie zurück).</li>
+      </ul>
+      <h3>Mahlzeiten</h3>
+      <ul>
+        <li><b>+ Mahlzeit</b> am Tag: Mahlzeit wählen (Frühstück, Mittagessen …), Gericht eintragen, Personen wählen, Zutaten schreiben.</li>
+        <li><b>Personen:</b> Die Personen aus ⚙︎ an- oder abtippen, dazu Gäste mit + und −.</li>
+        <li><b>Zutaten:</b> eine pro Zeile, z. B. „500 g Hackfleisch“, „1/2 TL Salz“, „2 Zwiebeln“.</li>
+        <li>Ändert sich die Personenzahl, bietet die App an, die Mengen <b>umzurechnen</b>.</li>
+        <li>Mahlzeit antippen = bearbeiten. Über „Tag“ lässt sie sich auf einen anderen Tag verschieben.</li>
+        <li><b>Gerichte-Sammlung:</b> Jedes gespeicherte Gericht wird gemerkt. Beim nächsten Mal den Namen tippen, die Zutaten werden passend zur Personenzahl übernommen.</li>
+      </ul>
+      <h3>Einkaufen</h3>
+      <p><b>🛒 Einkauf</b> fasst die Zutaten der gewählten Tage zusammen (gleiche Zutaten werden addiert, kg/g und l/ml umgerechnet). Vorhandenes abhaken, eigene Artikel ergänzen, dann übertragen. Danach fragt die App, ob die Tage als „übertragen“ (🛒✓) markiert werden sollen. Beim nächsten Einkauf sind sie dann nicht mehr vorgewählt.</p>
+    </section>
+    <section data-seite="ek" hidden>
+      <h3>Auf Knopfdruck in die Einkaufsliste (iPhone, iPad, Mac)</h3>
+      <p>„➜ In die Einkaufsliste eintragen“ startet einen Kurzbefehl. Er trägt jede Zeile als eigenen Eintrag in die Liste <b>Einkaufsliste</b> der App <b>Erinnerungen</b> ein. Der Kurzbefehl wird einmal pro Gerät angelegt (mit iCloud gilt er auf allen Geräten):</p>
+      <ol>
+        <li>In der App <b>Erinnerungen</b> eine Liste <b>Einkaufsliste</b> anlegen, falls es sie noch nicht gibt (Listentyp „Einkaufen“ sortiert automatisch nach Warengruppen).</li>
+        <li>App <b>Kurzbefehle</b> öffnen → <b>+</b> → oben den Namen <b>Zur Einkaufsliste</b> eingeben.</li>
+        <li>Aktion <b>„Text teilen“</b> (engl. „Split Text“) hinzufügen: <i>Kurzbefehleingabe</i> teilen bei <i>Neue Zeilen</i>.</li>
+        <li>Aktion <b>„Wiederholen mit jedem Objekt“</b> hinzufügen (Eingabe: <i>Geteilter Text</i>).</li>
+        <li>Innerhalb der Wiederholung Aktion <b>„Erinnerung hinzufügen“</b>: Text <i>Wiederholungsobjekt</i>, Liste <i>Einkaufsliste</i>.</li>
+        <li>Fertig. Beim ersten Start fragt iOS einmal, ob der Kurzbefehl auf Erinnerungen zugreifen darf.</li>
+      </ol>
+      <p>Heißt der Kurzbefehl anders, den Namen unter ⚙︎ anpassen.</p>
+      <h3>Andere Einkaufs-Apps</h3>
+      <ul>
+        <li><b>Teilen …</b> öffnet das Teilen-Menü. Apps wie Bring! oder Notizen nehmen den Text dort an.</li>
+        <li><b>Kopieren</b> legt alle Zeilen in die Zwischenablage. In vielen Listen-Apps (auch Erinnerungen) wird beim Einfügen jede Zeile ein eigener Eintrag.</li>
+      </ul>
+    </section>
+    <section data-seite="inst" hidden>
+      <h3>Adresse</h3>
+      <p><b>https://app-laden.github.io/menuplanung/</b></p>
+      <h3>iPhone / iPad</h3>
+      <ol><li>Adresse in Safari öffnen.</li><li>Teilen □↑ → „Zum Home-Bildschirm“ („Als Web-App öffnen“ eingeschaltet lassen) → Hinzufügen.</li><li>Danach nur noch über das Symbol starten. Die App läuft dann auch offline.</li></ol>
+      <h3>Android</h3>
+      <p>Adresse in Chrome öffnen → ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</p>
+      <h3>Mac / PC</h3>
+      <p>Safari → Ablage → „Zum Dock hinzufügen“, oder Chrome/Edge → „Seite als App installieren“.</p>
+      <h3>Neue Version</h3>
+      <p>App mit Internet öffnen → grüne Leiste „Neue Version bereit“ antippen. Die Planung bleibt erhalten.</p>
+      <h3>Mehrere Geräte</h3>
+      <p>Jedes Gerät hat seinen eigenen Speicher. Zum Übertragen unter ⚙︎ „Sichern“ (Datei, z. B. in iCloud) und auf dem anderen Gerät „Öffnen“.</p>
+    </section>
+    <section data-seite="ds" hidden>
+      <h3>Datenschutz</h3>
+      <p>Alle Eingaben (Tage, Gerichte, Zutaten, Namen) bleiben nur auf diesem Gerät im Speicher des Browsers. Die App sendet nichts an einen Server. Die Seite selbst wird bei GitHub (GitHub Pages) bereitgestellt. GitHub verarbeitet beim Aufruf technische Daten wie die IP-Adresse. Beim Übertragen an eine Einkaufs-App gelten deren Datenschutzbestimmungen.</p>
+      <h3>Haftungsausschluss</h3>
+      <p>Die App wird ohne Gewähr und ohne Anspruch auf Fehlerfreiheit bereitgestellt. Mengen, Umrechnungen und zusammengefasste Einkaufslisten bitte prüfen. Für Schäden oder Datenverluste wird keine Haftung übernommen, soweit gesetzlich zulässig. Wichtige Planungen regelmäßig über „Sichern“ als Datei ablegen.</p>
+    </section>
+    <section data-seite="ueber" hidden>
+      <h3>Menüplanung</h3>
+      <p>Version <span id="hilfeVersion"></span></p>
+      <p>Private, kostenlose App ohne Werbung. Kontakt und Rückmeldungen: <a id="kontaktLink" href="#" target="_blank" rel="noopener">github.com/app-laden</a></p>
+    </section>
+  </div>
+</dialog>
+
+<input type="file" id="dateiImport" accept=".json,application/json" hidden>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const VERSION = '0.1.0';
+const KONTAKT_URL = 'https://github.com/app-laden';
+const SPEICHER = 'mnp-daten';
+const WT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const WT_LANG = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Daten ---------- */
+function leer() {
+  return { v: 1, tage: [], personen: [], arten: ['Frühstück','Mittagessen','Abendessen'], gerichte: {},
+           einst: { kurzbefehl: 'Zur Einkaufsliste', format: 'menge', frueherZeigen: false } };
+}
+function normalisiere(x) {
+  const d = Object.assign(leer(), x);
+  d.einst = Object.assign(leer().einst, x.einst || {});
+  d.tage = (d.tage || []).map(t => ({ id: t.id || uid(), datum: t.datum, uebertragen: !!t.uebertragen,
+    mahlzeiten: (t.mahlzeiten || []).map(m => Object.assign({ id: uid(), art: '', gericht: '', personen: [], gaeste: 0, zutaten: '', notiz: '' }, m)) }));
+  return d;
+}
+function laden() {
+  try { const x = JSON.parse(localStorage.getItem(SPEICHER)); if (x && x.v) return normalisiere(x); } catch (e) {}
+  return leer();
+}
+let D = laden();
+function speichern() {
+  try { localStorage.setItem(SPEICHER, JSON.stringify(D)); } catch (e) { toast('Speichern fehlgeschlagen'); }
+}
+
+/* ---------- Datum ---------- */
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const ausIso = s => { const [a, b, c] = s.split('-').map(Number); return new Date(a, b - 1, c); };
+const heute = () => iso(new Date());
+function datumText(s, lang) {
+  const d = ausIso(s), jahr = d.getFullYear() !== new Date().getFullYear();
+  return (lang ? WT_LANG : WT)[d.getDay()] + ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + (jahr ? d.getFullYear() : '');
+}
+function naechstesDatum() {
+  const h = heute();
+  if (!D.tage.length) return h;
+  const d = ausIso(D.tage[D.tage.length - 1].datum); d.setDate(d.getDate() + 1);
+  const n = iso(d);
+  return n < h ? h : n;
+}
+const sortiereTage = () => D.tage.sort((a, b) => a.datum.localeCompare(b.datum));
+const tagVon = id => D.tage.find(t => t.id === id);
+const artIdx = a => { const i = D.arten.indexOf(a); return i < 0 ? 99 : i; };
+const anzahl = m => (m.personen ? m.personen.length : 0) + (m.gaeste || 0);
+
+/* ---------- Zutaten lesen und rechnen ---------- */
+const EINHEITEN = { g:['g','gr','gramm'], kg:['kg'], mg:['mg'], ml:['ml'], cl:['cl'], dl:['dl'], l:['l','liter'],
+  EL:['el','essl','essl.','esslöffel'], TL:['tl','teel','teel.','teelöffel'], Msp:['msp','msp.'], Prise:['prise','prisen'],
+  Stk:['stk','stk.','stück'], Bund:['bund'], Dose:['dose','dosen'], 'Pck.':['pck','pck.','pk','pkg','packung','packungen','päckchen'],
+  Becher:['becher'], Zehe:['zehe','zehen'], Scheibe:['scheibe','scheiben'], Tasse:['tasse','tassen'], Glas:['glas','gläser'],
+  Flasche:['flasche','flaschen'], Kopf:['kopf','köpfe'], Beutel:['beutel'], Handvoll:['handvoll'], Zweig:['zweig','zweige'],
+  Würfel:['würfel'], Tüte:['tüte','tüten'], Netz:['netz'], Kugel:['kugel','kugeln'] };
+const EINH = {}; for (const [k, v] of Object.entries(EINHEITEN)) v.forEach(x => EINH[x] = k);
+const BASIS = { kg:['g',1000], mg:['g',0.001], l:['ml',1000], cl:['ml',10], dl:['ml',100] };
+const BRUCH = { '½':.5, '¼':.25, '¾':.75, '⅓':1/3, '⅔':2/3, '⅛':.125 };
+
+function parseZahl(s) {
+  s = s.trim(); let m;
+  if ((m = s.match(/^(\d+)\s+(\d+)\/(\d+)$/))) return +m[1] + m[2] / m[3];
+  if ((m = s.match(/^(\d+)\s*\/\s*(\d+)$/))) return m[1] / m[2];
+  if ((m = s.match(/^(\d*)\s*([½¼¾⅓⅔⅛])$/))) return (m[1] ? +m[1] : 0) + BRUCH[m[2]];
+  return parseFloat(s.replace(',', '.'));
+}
+function parseZeile(roh) {
+  const s = String(roh).trim().replace(/^[-•*–]\s*/, '');
+  if (!s) return null;
+  const m = s.match(/^(\d+\s+\d+\/\d+|\d+\s*\/\s*\d+|\d*\s*[½¼¾⅓⅔⅛]|\d+(?:[.,]\d+)?)\s*(.*)$/);
+  let menge = null, einheit = '', name = s;
+  if (m && m[2]) {
+    menge = parseZahl(m[1]); name = m[2];
+    const w = name.match(/^([^\s\d]+)\s+(.+)$/);
+    if (w) { const k = EINH[w[1].toLowerCase()]; if (k) { einheit = k; name = w[2]; } }
+  }
+  return { menge: isNaN(menge) ? null : menge, einheit, name: name.trim() };
+}
+function zahlText(x) {
+  const r = Math.round(x * 100) / 100, ganz = Math.floor(r), rest = Math.round((r - ganz) * 100) / 100;
+  const B = { 0.5:'½', 0.25:'¼', 0.75:'¾', 0.33:'⅓', 0.67:'⅔' };
+  if (rest && B[rest] !== undefined) return (ganz || '') + B[rest];
+  return String(r).replace('.', ',');
+}
+function mengeText(menge, einheit) {
+  if (menge == null) return '';
+  let m = menge, e = einheit;
+  if (e === 'g' && m >= 1000) { m /= 1000; e = 'kg'; }
+  else if (e === 'ml' && m >= 1000) { m /= 1000; e = 'l'; }
+  if ((e === 'g' || e === 'ml') && m >= 10) m = Math.round(m);
+  return zahlText(m) + (e ? ' ' + e : '');
+}
+function runden(m, e) {
+  if (e === 'g' || e === 'ml') return m >= 20 ? Math.round(m / 5) * 5 : Math.max(1, Math.round(m));
+  if (e === 'kg' || e === 'l') return Math.round(m * 100) / 100;
+  if (e === 'mg') return Math.round(m);
+  if (m < 0.5) return Math.max(0.25, Math.round(m * 4) / 4);
+  return Math.round(m * 2) / 2;
+}
+function skaliere(text, f) {
+  return text.split('\n').map(z => {
+    const p = parseZeile(z);
+    if (!p || p.menge == null) return z;
+    return mengeText(runden(p.menge * f, p.einheit), p.einheit) + ' ' + p.name;
+  }).join('\n');
+}
+function zeileText(p) {
+  const mt = mengeText(p.menge, p.einheit);
+  if (!mt) return p.name;
+  return D.einst.format === 'name' ? p.name + ' (' + mt + ')' : mt + ' ' + p.name;
+}
+function sammle(tagIds) {
+  const map = new Map();
+  for (const t of D.tage) {
+    if (!tagIds.has(t.id)) continue;
+    for (const mz of t.mahlzeiten) {
+      const quelle = WT[ausIso(t.datum).getDay()] + ' ' + (mz.gericht || mz.art);
+      for (const z of (mz.zutaten || '').split('\n')) {
+        const p = parseZeile(z); if (!p || !p.name) continue;
+        let menge = p.menge, e = p.einheit;
+        if (menge != null && BASIS[e]) { menge *= BASIS[e][1]; e = BASIS[e][0]; }
+        const nk = p.name.toLowerCase().replace(/\s+/g, ' ');
+        const key = nk + '|' + (menge == null ? '-' : e);
+        let it = map.get(key);
+        if (!it) { it = { key, nk, name: p.name, einheit: e, menge: menge == null ? null : 0, quellen: [] }; map.set(key, it); }
+        if (menge != null) it.menge += menge;
+        if (!it.quellen.includes(quelle)) it.quellen.push(quelle);
+      }
+    }
+  }
+  const alle = [...map.values()];
+  const mitMenge = new Map(alle.filter(i => i.menge != null).map(i => [i.nk, i]));
+  const liste = alle.filter(i => {
+    if (i.menge == null && mitMenge.has(i.nk)) {
+      const z = mitMenge.get(i.nk); i.quellen.forEach(q => { if (!z.quellen.includes(q)) z.quellen.push(q); });
+      return false;
+    }
+    return true;
+  });
+  return liste.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+
+/* ---------- Hauptansicht ---------- */
+function render() {
+  sortiereTage();
+  const h = heute();
+  const frueh = D.tage.filter(t => t.datum < h);
+  const zeige = D.einst.frueherZeigen ? D.tage : D.tage.filter(t => t.datum >= h);
+  $('#tippPersonen').hidden = D.personen.length > 0;
+  $('#frueher').innerHTML = frueh.length
+    ? `<button class="link" data-aktion="frueher">${D.einst.frueherZeigen ? 'Frühere Tage ausblenden' : 'Frühere Tage anzeigen (' + frueh.length + ')'}</button>` : '';
+  $('#tage').innerHTML = zeige.length ? zeige.map(tagHtml).join('')
+    : '<p class="leer">Noch keine Tage geplant.<br>Mit dem Knopf unten geht es los.</p>';
+  const n = naechstesDatum();
+  $('#btnTagNeu').textContent = '+ ' + datumText(n, true) + (n === h ? ' (heute)' : '') + ' hinzufügen';
+}
+function tagHtml(t) {
+  const h = heute();
+  const ms = [...t.mahlzeiten].sort((a, b) => artIdx(a.art) - artIdx(b.art));
+  return `<section class="tag${t.datum < h ? ' vergangen' : ''}${t.datum === h ? ' heute' : ''}" data-tag="${t.id}">
+    <div class="tagkopf">
+      <label class="datum"><span>${esc(datumText(t.datum, true))}</span>${t.datum === h ? '<em>heute</em>' : ''}
+        <input type="date" value="${t.datum}" data-aktion="datum" aria-label="Datum ändern"></label>
+      ${t.uebertragen ? '<span class="badge" title="An die Einkaufsliste übertragen">🛒✓</span>' : ''}
+      <button class="tagmenu" data-aktion="tagmenu" aria-label="Tag-Menü">⋯</button>
+    </div>
+    ${ms.map(mzHtml).join('')}
+    <button class="mzneu" data-aktion="mzneu">+ Mahlzeit</button>
+  </section>`;
+}
+function mzHtml(m) {
+  const zs = (m.zutaten || '').split('\n').map(parseZeile).filter(Boolean);
+  const namen = (m.personen || []).map(id => (D.personen.find(p => p.id === id) || {}).name).filter(Boolean);
+  const persText = namen.length ? namen.join(', ') + (m.gaeste ? ' + ' + m.gaeste : '') : '';
+  return `<div class="mz" data-aktion="mzedit" data-mz="${m.id}">
+    <div class="mzkopf"><span class="art">${esc(m.art)}</span><span class="pers">👤 ${anzahl(m)}</span></div>
+    <div class="gericht">${esc(m.gericht || '—')}</div>
+    ${persText ? `<div class="namen">${esc(persText)}</div>` : ''}
+    ${zs.length ? `<ul class="zut">${zs.map(p => `<li><span class="menge">${esc(mengeText(p.menge, p.einheit))}</span><span>${esc(p.name)}</span></li>`).join('')}</ul>` : ''}
+    ${m.notiz ? `<div class="notiz">${esc(m.notiz)}</div>` : ''}
+  </div>`;
+}
+function tagHinzu() {
+  const t = { id: uid(), datum: naechstesDatum(), uebertragen: false, mahlzeiten: [] };
+  D.tage.push(t); speichern(); render();
+  const el = document.querySelector(`[data-tag="${t.id}"]`);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+$('#btnTagNeu').onclick = tagHinzu;
+$('#frueher').onclick = e => { if (e.target.closest('[data-aktion="frueher"]')) { D.einst.frueherZeigen = !D.einst.frueherZeigen; speichern(); render(); } };
+$('#tage').addEventListener('click', e => {
+  const a = e.target.closest('[data-aktion]'); if (!a) return;
+  const t = tagVon(a.closest('[data-tag]').dataset.tag);
+  const art = a.dataset.aktion;
+  if (art === 'mzneu') oeffneMz(t.id, null);
+  else if (art === 'mzedit') oeffneMz(t.id, a.dataset.mz);
+  else if (art === 'tagmenu') tagMenu(t);
+  else if (art === 'datum' && a.showPicker) { try { a.showPicker(); } catch (_) {} }
+});
+$('#tage').addEventListener('change', e => {
+  if (e.target.dataset.aktion !== 'datum') return;
+  const t = tagVon(e.target.closest('[data-tag]').dataset.tag), neu = e.target.value;
+  if (!neu) { render(); return; }
+  if (D.tage.some(x => x !== t && x.datum === neu)) { toast('Diesen Tag gibt es schon'); render(); return; }
+  t.datum = neu; speichern(); render();
+});
+function tagMenu(t) {
+  aktionen(datumText(t.datum, true), [
+    { text: 'Tag kopieren (als nächsten Tag)', fn: () => {
+        const k = { id: uid(), datum: naechstesDatum(), uebertragen: false,
+          mahlzeiten: t.mahlzeiten.map(m => Object.assign({}, m, { id: uid(), personen: [...m.personen] })) };
+        D.tage.push(k); speichern(); render(); toast('Kopiert nach ' + datumText(k.datum, true)); } },
+    t.uebertragen
+      ? { text: 'Markierung „übertragen“ entfernen', fn: () => { t.uebertragen = false; speichern(); render(); } }
+      : { text: 'Als „übertragen“ markieren', fn: () => { t.uebertragen = true; speichern(); render(); } },
+    { text: 'Tag löschen', gefahr: true, fn: () => {
+        if (!t.mahlzeiten.length || confirm('Tag mit ' + t.mahlzeiten.length + ' Mahlzeit(en) löschen?')) {
+          D.tage = D.tage.filter(x => x !== t); speichern(); render(); } } }
+  ]);
+}
+
+/* ---------- Mahlzeit-Dialog ---------- */
+let MZ = null;
+const anzahlMZ = () => MZ.personen.size + MZ.gaeste;
+function naechsteArt(t) {
+  const belegt = new Set(t.mahlzeiten.map(m => m.art));
+  return D.arten.find(a => !belegt.has(a)) || D.arten[D.arten.length - 1] || '';
+}
+function oeffneMz(tagId, mzId) {
+  const t = tagVon(tagId), m = mzId ? t.mahlzeiten.find(x => x.id === mzId) : null;
+  MZ = { tagId, id: m ? m.id : null,
+         personen: new Set(m ? m.personen.filter(id => D.personen.some(p => p.id === id)) : D.personen.map(p => p.id)),
+         gaeste: m ? (m.gaeste || 0) : (D.personen.length ? 0 : 2), basis: m ? (m.basis || anzahl(m)) : null };
+  $('#mzTitel').textContent = m ? 'Mahlzeit bearbeiten' : 'Neue Mahlzeit';
+  $('#mzTag').innerHTML = D.tage.map(x => `<option value="${x.id}"${x.id === tagId ? ' selected' : ''}>${esc(datumText(x.datum, false))}</option>`).join('');
+  const arten = [...D.arten]; if (m && m.art && !arten.includes(m.art)) arten.push(m.art);
+  const gewaehlt = m ? m.art : naechsteArt(t);
+  $('#mzArt').innerHTML = arten.map(a => `<option${a === gewaehlt ? ' selected' : ''}>${esc(a)}</option>`).join('');
+  $('#gerichteListe').innerHTML = Object.values(D.gerichte).map(g => `<option value="${esc(g.name)}">`).join('');
+  $('#mzGericht').value = m ? m.gericht : '';
+  $('#mzZut').value = m ? m.zutaten : '';
+  $('#mzNotiz').value = m ? m.notiz : '';
+  $('#mzLoeschen').hidden = !m;
+  $('#mzUebernehmen').hidden = true;
+  renderPers();
+  $('#dlgMahlzeit').showModal();
+  $('#dlgMahlzeit').scrollTop = 0;
+}
+function renderPers() {
+  $('#mzPersChips').innerHTML = D.personen.map(p => `<button type="button" class="chip${MZ.personen.has(p.id) ? ' an' : ''}" data-p="${p.id}">${esc(p.name)}</button>`).join('');
+  $('#mzPersChips').hidden = !D.personen.length;
+  $('#mzGaesteLabel').textContent = D.personen.length ? 'Gäste / weitere' : 'Personen';
+  $('#mzGaeste').textContent = MZ.gaeste;
+  const n = anzahlMZ();
+  $('#mzSumme').textContent = n + (n === 1 ? ' Person' : ' Personen');
+  pruefeSkal();
+}
+function pruefeSkal() {
+  const n = anzahlMZ(), hat = $('#mzZut').value.trim();
+  const offen = hat && MZ.basis && n && MZ.basis !== n;
+  $('#mzSkalBox').hidden = !offen;
+  if (offen) $('#mzSkal').textContent = `Mengen von ${MZ.basis} auf ${n} Personen umrechnen`;
+  $('#mzBasisText').textContent = hat && MZ.basis ? `(Mengen für ${MZ.basis} ${MZ.basis === 1 ? 'Person' : 'Personen'})` : '';
+}
+$('#mzPersChips').onclick = e => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  const id = b.dataset.p; MZ.personen.has(id) ? MZ.personen.delete(id) : MZ.personen.add(id); renderPers();
+};
+$('#mzMinus').onclick = () => { if (MZ.gaeste > 0) { MZ.gaeste--; renderPers(); } };
+$('#mzPlus').onclick = () => { MZ.gaeste++; renderPers(); };
+$('#mzZut').addEventListener('input', () => { if (!MZ.basis) MZ.basis = anzahlMZ() || null; pruefeSkal(); });
+$('#mzSkal').onclick = () => {
+  const n = anzahlMZ(); $('#mzZut').value = skaliere($('#mzZut').value, n / MZ.basis); MZ.basis = n; pruefeSkal(); toast('Mengen umgerechnet – bitte kurz prüfen');
+};
+$('#mzPasst').onclick = () => { MZ.basis = anzahlMZ(); pruefeSkal(); };
+function gerichtAusSammlung() { return D.gerichte[$('#mzGericht').value.trim().toLowerCase()]; }
+function uebernehme(g) {
+  const n = anzahlMZ() || g.basis;
+  $('#mzZut').value = g.basis && n !== g.basis ? skaliere(g.zutaten, n / g.basis) : g.zutaten;
+  MZ.basis = n; $('#mzUebernehmen').hidden = true; pruefeSkal();
+  toast(g.basis && n !== g.basis ? `Zutaten übernommen (von ${g.basis} auf ${n} Personen umgerechnet)` : 'Zutaten übernommen');
+}
+function gerichtGeaendert() {
+  const g = gerichtAusSammlung();
+  if (g && g.zutaten) { if (!$('#mzZut').value.trim()) uebernehme(g); else $('#mzUebernehmen').hidden = false; }
+  else $('#mzUebernehmen').hidden = true;
+}
+$('#mzGericht').addEventListener('change', gerichtGeaendert);
+$('#mzGericht').addEventListener('input', () => { if (gerichtAusSammlung()) gerichtGeaendert(); });
+$('#mzUebernehmen').onclick = () => { const g = gerichtAusSammlung(); if (g) uebernehme(g); };
+$('#mzSpeichern').onclick = () => {
+  const art = $('#mzArt').value, gericht = $('#mzGericht').value.trim(),
+        zut = $('#mzZut').value.split('\n').map(z => z.trimEnd()).join('\n').replace(/\n+$/, '').replace(/^\n+/, ''),
+        notiz = $('#mzNotiz').value.trim();
+  if (!gericht && !zut.trim()) { toast('Bitte Gericht oder Zutaten eintragen'); return; }
+  const neuTag = tagVon($('#mzTag').value), altTag = tagVon(MZ.tagId);
+  let m;
+  if (MZ.id) {
+    m = altTag.mahlzeiten.find(x => x.id === MZ.id);
+    if (neuTag !== altTag) { altTag.mahlzeiten = altTag.mahlzeiten.filter(x => x !== m); neuTag.mahlzeiten.push(m); }
+  } else { m = { id: uid() }; neuTag.mahlzeiten.push(m); }
+  Object.assign(m, { art, gericht, personen: [...MZ.personen], gaeste: MZ.gaeste, zutaten: zut, notiz, basis: MZ.basis || anzahlMZ() });
+  if (gericht && zut.trim()) D.gerichte[gericht.toLowerCase()] = { name: gericht, zutaten: zut, basis: m.basis };
+  speichern(); render(); $('#dlgMahlzeit').close();
+  if (neuTag.uebertragen) toast('Hinweis: Dieser Tag wurde schon an die Einkaufsliste übertragen');
+};
+$('#mzLoeschen').onclick = () => {
+  if (!confirm('Diese Mahlzeit löschen?')) return;
+  const t = tagVon(MZ.tagId); t.mahlzeiten = t.mahlzeiten.filter(x => x.id !== MZ.id);
+  speichern(); render(); $('#dlgMahlzeit').close();
+};
+
+/* ---------- Einkauf ---------- */
+const EK = { tage: new Set(), aus: new Set() };
+function oeffneEinkauf() {
+  const h = heute();
+  EK.tage = new Set(D.tage.filter(t => t.datum >= h && !t.uebertragen && t.mahlzeiten.length).map(t => t.id));
+  EK.aus = new Set();
+  renderEinkauf();
+  $('#dlgEinkauf').showModal();
+  $('#dlgEinkauf').scrollTop = 0;
+}
+function renderEinkauf() {
+  const h = heute();
+  const tage = D.tage.filter(t => t.mahlzeiten.length && (t.datum >= h || D.einst.frueherZeigen || EK.tage.has(t.id)));
+  $('#ekTage').innerHTML = tage.length
+    ? tage.map(t => `<button type="button" class="chip${EK.tage.has(t.id) ? ' an' : ''}" data-t="${t.id}">${esc(datumText(t.datum, false))}${t.uebertragen ? ' <small>🛒✓</small>' : ''}</button>`).join('')
+    : '<span class="hinweis">Noch keine Tage mit Mahlzeiten.</span>';
+  const liste = sammle(EK.tage);
+  const an = liste.filter(i => !EK.aus.has(i.key)).length;
+  $('#ekAnzahl').textContent = liste.length ? `Zutaten (${an} von ${liste.length} werden übertragen)` : 'Zutaten';
+  $('#ekListe').innerHTML = liste.length ? liste.map(i => `<li class="${EK.aus.has(i.key) ? 'aus' : ''}"><label>
+      <input type="checkbox" data-k="${esc(i.key)}"${EK.aus.has(i.key) ? ' checked' : ''}>
+      <span class="txt">${esc(zeileText(i))}<small>${esc(i.quellen.join(' · '))}</small></span></label></li>`).join('')
+    : '<li class="hinweis" style="padding:8px 0">Keine Zutaten für die gewählten Tage.</li>';
+}
+$('#ekTage').onclick = e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  const id = b.dataset.t; EK.tage.has(id) ? EK.tage.delete(id) : EK.tage.add(id); renderEinkauf();
+};
+$('#ekListe').onchange = e => {
+  const k = e.target.dataset.k; if (k == null) return;
+  e.target.checked ? EK.aus.add(k) : EK.aus.delete(k); renderEinkauf();
+};
+function einkaufZeilen() {
+  const z = sammle(EK.tage).filter(i => !EK.aus.has(i.key)).map(zeileText);
+  const extra = $('#ekExtra').value.split('\n').map(s => s.trim()).filter(Boolean);
+  return [...z, ...extra];
+}
+async function kopiere(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    ta.remove(); return ok;
+  }
+}
+function fragMarkieren() {
+  if (!EK.tage.size) return;
+  if (confirm('Die gewählten Tage als „übertragen“ (🛒✓) markieren?')) {
+    D.tage.forEach(t => { if (EK.tage.has(t.id)) t.uebertragen = true; });
+    $('#ekExtra').value = '';
+    speichern(); render(); $('#dlgEinkauf').close();
+  }
+}
+async function uebertrage(wie) {
+  const zeilen = einkaufZeilen();
+  if (!zeilen.length) { toast('Nichts zum Übertragen ausgewählt'); return; }
+  const text = zeilen.join('\n');
+  if (wie === 'kurz') {
+    location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(D.einst.kurzbefehl) + '&input=text&text=' + encodeURIComponent(text);
+    setTimeout(fragMarkieren, 1200);
+  } else if (wie === 'teilen') {
+    if (!navigator.share) { toast('Teilen wird hier nicht unterstützt – bitte „Kopieren“'); return; }
+    try { await navigator.share({ text }); fragMarkieren(); }
+    catch (e) { if (e.name !== 'AbortError') toast('Teilen nicht möglich – bitte „Kopieren“'); }
+  } else {
+    const ok = await kopiere(text);
+    toast(ok ? zeilen.length + ' Einträge kopiert' : 'Kopieren nicht möglich');
+    if (ok) setTimeout(fragMarkieren, 300);
+  }
+}
+$('#btnEinkauf').onclick = oeffneEinkauf;
+$('#ekKurz').onclick = () => uebertrage('kurz');
+$('#ekTeilen').onclick = () => uebertrage('teilen');
+$('#ekKopieren').onclick = () => uebertrage('kopieren');
+
+/* ---------- Einstellungen ---------- */
+function renderEinst() {
+  $('#esPersonen').innerHTML = D.personen.map(p => `<li><span>${esc(p.name)}</span><button data-del-p="${p.id}" aria-label="entfernen">✕</button></li>`).join('')
+    || '<li class="leer">noch niemand eingetragen</li>';
+  $('#esArten').innerHTML = D.arten.map((a, i) => `<li><span>${esc(a)}</span><button data-up-a="${i}"${i ? '' : ' disabled'} aria-label="nach oben">↑</button><button data-del-a="${i}" aria-label="entfernen">✕</button></li>`).join('');
+  $('#esKurz').value = D.einst.kurzbefehl;
+  $('#esFormat').value = D.einst.format;
+  const gs = Object.entries(D.gerichte).sort((a, b) => a[1].name.localeCompare(b[1].name, 'de'));
+  $('#esGerAnz').textContent = gs.length;
+  $('#esGerichte').innerHTML = gs.map(([k, g]) => `<li><span>${esc(g.name)} <small class="hinweis">(${g.basis} P.)</small></span><button data-del-g="${esc(k)}" aria-label="entfernen">✕</button></li>`).join('')
+    || '<li class="leer">noch leer</li>';
+  $('#esVersion').textContent = VERSION;
+}
+function oeffneEinst() { renderEinst(); $('#dlgEinst').showModal(); $('#dlgEinst').scrollTop = 0; }
+$('#btnEinst').onclick = oeffneEinst;
+$('#btnTippEinst').onclick = oeffneEinst;
+$('#esPersAdd').onclick = () => {
+  const n = $('#esPersNeu').value.trim(); if (!n) return;
+  D.personen.push({ id: uid(), name: n }); $('#esPersNeu').value = ''; speichern(); renderEinst(); render();
+};
+$('#esPersNeu').addEventListener('keydown', e => { if (e.key === 'Enter') $('#esPersAdd').click(); });
+$('#esArtAdd').onclick = () => {
+  const n = $('#esArtNeu').value.trim(); if (!n || D.arten.includes(n)) return;
+  D.arten.push(n); $('#esArtNeu').value = ''; speichern(); renderEinst(); render();
+};
+$('#esArtNeu').addEventListener('keydown', e => { if (e.key === 'Enter') $('#esArtAdd').click(); });
+$('#dlgEinst').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.delP) {
+    const p = D.personen.find(x => x.id === b.dataset.delP);
+    if (!confirm(p.name + ' entfernen? In bisherigen Mahlzeiten wird die Person als Gast weitergezählt.')) return;
+    D.tage.forEach(t => t.mahlzeiten.forEach(m => { if (m.personen.includes(p.id)) { m.personen = m.personen.filter(i => i !== p.id); m.gaeste = (m.gaeste || 0) + 1; } }));
+    D.personen = D.personen.filter(x => x !== p);
+  } else if (b.dataset.upA) {
+    const i = +b.dataset.upA; [D.arten[i - 1], D.arten[i]] = [D.arten[i], D.arten[i - 1]];
+  } else if (b.dataset.delA) {
+    D.arten.splice(+b.dataset.delA, 1);
+  } else if (b.dataset.delG) {
+    delete D.gerichte[b.dataset.delG];
+  } else return;
+  speichern(); renderEinst(); render();
+});
+$('#esKurz').addEventListener('change', () => { D.einst.kurzbefehl = $('#esKurz').value.trim() || 'Zur Einkaufsliste'; speichern(); });
+$('#esFormat').addEventListener('change', () => { D.einst.format = $('#esFormat').value; speichern(); });
+$('#esExport').onclick = async () => {
+  const name = 'menuplanung-' + heute() + '.json';
+  const datei = new File([JSON.stringify(D, null, 1)], name, { type: 'application/json' });
+  const mobil = /iPad|iPhone|iPod|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  if (mobil && navigator.canShare && navigator.canShare({ files: [datei] })) {
+    try { await navigator.share({ files: [datei] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(datei); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
+$('#esImport').onclick = () => $('#dateiImport').click();
+$('#dateiImport').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const x = JSON.parse(await f.text());
+    if (!x || !x.v || !Array.isArray(x.tage)) throw new Error();
+    if (!confirm('Die aktuelle Planung durch die Datei ersetzen?')) return;
+    D = normalisiere(x); speichern(); renderEinst(); render(); toast('Planung geladen');
+  } catch (_) { toast('Die Datei ist keine Menüplanung'); }
+};
+$('#esAlt').onclick = () => {
+  const h = heute(), n = D.tage.filter(t => t.datum < h).length;
+  if (!n) { toast('Keine vergangenen Tage'); return; }
+  if (!confirm(n + ' vergangene Tage löschen? Die Gerichte-Sammlung bleibt erhalten.')) return;
+  D.tage = D.tage.filter(t => t.datum >= h); speichern(); render(); toast(n + ' Tage gelöscht');
+};
+$('#esAlles').onclick = () => {
+  if (!confirm('Wirklich alles löschen (Tage, Personen, Gerichte-Sammlung, Einstellungen)?')) return;
+  D = leer(); speichern(); renderEinst(); render();
+};
+
+/* ---------- Hilfe ---------- */
+$('#btnHilfe').onclick = () => { $('#dlgHilfe').showModal(); $('#dlgHilfe').scrollTop = 0; };
+$('#hilfeTabs').onclick = e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  document.querySelectorAll('#hilfeTabs button').forEach(x => x.classList.toggle('an', x === b));
+  document.querySelectorAll('[data-seite]').forEach(s => s.hidden = s.dataset.seite !== b.dataset.tab);
+  $('#dlgHilfe').scrollTop = 0;
+};
+$('#hilfeVersion').textContent = VERSION;
+$('#kontaktLink').href = KONTAKT_URL;
+
+/* ---------- Allgemein ---------- */
+function aktionen(titel, liste) {
+  $('#akTitel').textContent = titel;
+  const box = $('#akListe'); box.innerHTML = '';
+  liste.forEach(a => {
+    const b = document.createElement('button'); b.textContent = a.text; if (a.gefahr) b.className = 'gefahr';
+    b.onclick = () => { $('#dlgAktion').close(); a.fn(); }; box.appendChild(b);
+  });
+  $('#dlgAktion').showModal();
+}
+document.querySelectorAll('dialog').forEach(d => {
+  d.addEventListener('click', e => {
+    if (e.target.closest('[data-schliessen]')) d.close();
+    else if (e.target === d) { const r = d.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); }
+  });
+});
+let toastZeit;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('an'); clearTimeout(toastZeit); toastZeit = setTimeout(() => el.classList.remove('an'), 2600); }
+
+// Mitternacht oder Rückkehr in die App: „heute“ neu bestimmen
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
+
+render();
+
+/* ---------- Offline und Updates ---------- */
+if ('serviceWorker' in navigator) {
+  let hadController = !!navigator.serviceWorker.controller;
+  let wartend = null;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    const zeige = w => { wartend = w; $('#updateLeiste').hidden = false; };
+    if (reg.waiting && navigator.serviceWorker.controller) zeige(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing; if (!w) return;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) zeige(w); });
+    });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) location.reload();
+    hadController = true;
+  });
+  $('#updateLeiste').onclick = () => { speichern(); if (wartend) wartend.postMessage('skipWaiting'); else location.reload(); };
+}
+</script>
+</body>
+</html>
