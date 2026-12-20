@@ -64,6 +64,10 @@ main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90p
 .mzkopf{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--grau);text-transform:uppercase;letter-spacing:.03em}
 .pers{text-transform:none;letter-spacing:0;font-size:.85rem;background:var(--hg);border-radius:8px;padding:1px 8px}
 .gericht{font-weight:600;font-size:1.05rem;margin:2px 0}
+.gzeile{display:flex;align-items:center;gap:8px}
+.gzeile .gericht{flex:1}
+.zut+.gzeile{margin-top:10px}
+.aufklapp{flex:none;border:1px solid var(--linie);background:var(--hg);border-radius:14px;padding:4px 10px;font-size:.8rem;color:var(--grau);white-space:nowrap}
 .namen{font-size:.82rem;color:var(--grau)}
 .zut{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:1px;font-size:.92rem}
 .zut li{display:contents}
@@ -272,7 +276,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li><b>+ Tag hinzufügen</b> legt den nächsten Tag an (am Anfang heute, danach immer der Tag nach dem letzten).</li>
         <li>Auf das <b>Datum</b> tippen, um es zu ändern. Die Tage stehen immer nach Datum sortiert.</li>
         <li><b>⋯</b> am Tag: Tag kopieren (als nächsten Tag), Markierung „übertragen“ ändern, Tag löschen.</li>
-        <li><b>Zutaten</b> (Schalter oben rechts) blendet Zutaten und Notizen aus. Dann steht pro Mahlzeit nur die Anzahl der Zutaten da, für eine schnelle Übersicht.</li>
+        <li><b>Zutaten</b> (Schalter oben rechts) blendet alle Zutaten und Notizen aus oder ein, für eine schnelle Übersicht. Mit <b>▸ 3 Zutaten</b> neben einem Gericht klappst du nur dessen Zutaten auf oder zu.</li>
         <li>Vergangene Tage werden ausgeblendet („Frühere Tage anzeigen“ holt sie zurück).</li>
       </ul>
       <h3>Mahlzeiten</h3>
@@ -339,7 +343,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
 const WT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -521,23 +525,23 @@ function tagHtml(t) {
     <button class="mzneu" data-aktion="mzneu">+ Mahlzeit</button>
   </section>`;
 }
+const UMGESCHALTET = new Set(); // einzeln auf-/zugeklappte Gerichte (nur bis zum Schließen der App)
 function mzHtml(m) {
   const gs = m.gerichte || [], mehrere = gs.length > 1;
   const zutVon = g => (g.zutaten || '').split('\n').map(parseZeile).filter(Boolean);
-  const gesamt = gs.reduce((s, g) => s + zutVon(g).length, 0);
   const namen = (m.personen || []).map(id => (D.personen.find(p => p.id === id) || {}).name).filter(Boolean);
   const zeigeZut = D.einst.zutatenZeigen !== false;
   const persText = namen.length ? namen.join(', ') + (m.gaeste ? ' + ' + m.gaeste : '') : '';
-  const titel = gs.map(g => g.name).filter(Boolean).join(' · ') || '—';
   const liste = zs => zs.length ? `<ul class="zut">${zs.map(p => `<li><span class="menge">${esc(mengeText(p.menge, p.einheit))}</span><span>${esc(p.name)}</span></li>`).join('')}</ul>` : '';
-  const zutHtml = !zeigeZut ? '' : mehrere
-    ? gs.map(g => { const zs = zutVon(g); return (g.name || zs.length) ? `<div class="gtitel">${esc(g.name || 'Ohne Namen')}</div>${liste(zs)}` : ''; }).join('')
-    : liste(gs[0] ? zutVon(gs[0]) : []);
+  const gerichteHtml = (gs.length ? gs : [{ name: '', zutaten: '' }]).map((g, i) => {
+    const zs = zutVon(g), k = m.id + ':' + i, offen = zeigeZut !== UMGESCHALTET.has(k);
+    return `<div class="gzeile"><div class="gericht">${esc(g.name || (mehrere ? 'Ohne Namen' : '—'))}</div>${zs.length
+      ? `<button class="aufklapp" data-aktion="aufklapp" data-k="${k}" aria-expanded="${offen}">${offen ? '▾' : '▸'} ${zs.length} ${zs.length === 1 ? 'Zutat' : 'Zutaten'}</button>` : ''}</div>${offen ? liste(zs) : ''}`;
+  }).join('');
   return `<div class="mz" data-aktion="mzedit" data-mz="${m.id}">
     <div class="mzkopf"><span class="art">${esc(m.art)}${m.zeit ? `<span class="uhr">${esc(m.zeit)} Uhr</span>` : ''}</span><span class="pers">👤 ${anzahl(m)}</span></div>
-    <div class="gericht">${esc(titel)}</div>
-    ${persText || (!zeigeZut && gesamt) ? `<div class="namen">${esc(persText)}${!zeigeZut && gesamt ? `<span class="anz">${persText ? ' · ' : ''}${gesamt} ${gesamt === 1 ? 'Zutat' : 'Zutaten'}</span>` : ''}</div>` : ''}
-    ${zutHtml}
+    ${gerichteHtml}
+    ${persText ? `<div class="namen">${esc(persText)}</div>` : ''}
     ${zeigeZut && m.notiz ? `<div class="notiz">${esc(m.notiz)}</div>` : ''}
   </div>`;
 }
@@ -549,7 +553,7 @@ function tagHinzu() {
 }
 
 $('#btnTagNeu').onclick = tagHinzu;
-$('#btnZutaten').onclick = () => { D.einst.zutatenZeigen = D.einst.zutatenZeigen === false; speichern(); render(); };
+$('#btnZutaten').onclick = () => { UMGESCHALTET.clear(); D.einst.zutatenZeigen = D.einst.zutatenZeigen === false; speichern(); render(); };
 $('#frueher').onclick = e => { if (e.target.closest('[data-aktion="frueher"]')) { D.einst.frueherZeigen = !D.einst.frueherZeigen; speichern(); render(); } };
 $('#tage').addEventListener('click', e => {
   const a = e.target.closest('[data-aktion]'); if (!a) return;
@@ -558,6 +562,7 @@ $('#tage').addEventListener('click', e => {
   if (art === 'mzneu') oeffneMz(t.id, null);
   else if (art === 'mzedit') oeffneMz(t.id, a.dataset.mz);
   else if (art === 'tagmenu') tagMenu(t);
+  else if (art === 'aufklapp') { const k = a.dataset.k; UMGESCHALTET.has(k) ? UMGESCHALTET.delete(k) : UMGESCHALTET.add(k); render(); }
   else if (art === 'datum' && a.showPicker) { try { a.showPicker(); } catch (_) {} }
 });
 $('#tage').addEventListener('change', e => {
