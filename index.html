@@ -111,6 +111,7 @@ main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90p
 .gkopf input{font-weight:600}
 .gweg{flex:none;width:44px;border:1px solid var(--linie);border-radius:10px;background:var(--karte)}
 .guebern{margin-bottom:6px}
+.zplus{margin-top:2px}
 .gtitel{font-size:.85rem;font-weight:650;margin-top:8px;color:var(--gruen)}
 @media (prefers-color-scheme:dark){.gtitel{color:#8fd1ad}}
 .mzneu{display:block;width:100%;border:0;border-top:1px dashed var(--linie);background:none;padding:10px;color:var(--gruen);font-weight:600}
@@ -225,10 +226,11 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <button type="button" class="btn klein" id="mzPasst">Mengen passen so</button>
       </div>
       <div class="skalbox"><button type="button" class="btn klein" id="mzGerichtNeu">+ weiteres Gericht</button></div>
-      <p class="hinweis">Je Zeile: was, wie viel, Einheit. Menge und Einheit dürfen leer bleiben („Salz“). Eine neue Zeile erscheint von selbst. Mehrere Gerichte z. B. für Suppe, Hauptgang und Nachtisch.</p>
+      <p class="hinweis">Je Zeile: was, wie viel, Einheit. Menge und Einheit dürfen leer bleiben („Salz“). Weitere Zeilen mit „+ Zutat“ oder der Return-Taste. Mehrere Gerichte z. B. für Suppe, Hauptgang und Nachtisch.</p>
     </div>
     <div class="feld"><span class="feldtitel">Getränke</span>
-      <div class="zeilen" id="mzGetr"></div></div>
+      <div class="zeilen" id="mzGetr"></div>
+      <button type="button" class="btn klein zplus">+ Getränk</button></div>
     <div class="feld"><label for="mzNotiz">Notiz</label><textarea id="mzNotiz" rows="2" placeholder="z. B. Rezept S. 42, vegetarische Variante für …"></textarea></div>
   </div>
   <div class="dlgfuss">
@@ -331,7 +333,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <ul>
         <li><b>+ Mahlzeit</b> am Tag: Mahlzeit antippen (Frühstück, Mittagessen …) oder frei eintragen (z. B. „Brunch“, „Grillabend“), das wird der Titel der Mahlzeit; wahlweise eine Uhrzeit, Personen wählen, Gericht und Zutaten schreiben. Mit <b>+ weiteres Gericht</b> lassen sich mehrere Gerichte eintragen (z. B. Suppe, Hauptgang, Nachtisch), jedes mit eigenen Zutaten.</li>
         <li><b>Personen:</b> Die Personen aus ⚙︎ an- oder abtippen, dazu Gäste mit + und −.</li>
-        <li><b>Zutaten:</b> je Zeile <b>was</b>, <b>wie viel</b> und die <b>Einheit</b> (–, Stk, g, kg, l, ml). Menge und Einheit dürfen leer bleiben. Eine neue leere Zeile erscheint von selbst, ✕ löscht eine Zeile.</li>
+        <li><b>Zutaten:</b> je Zeile <b>was</b>, <b>wie viel</b> und die <b>Einheit</b> (–, Stk, g, kg, l, ml). Menge und Einheit dürfen leer bleiben. Weitere Zeilen mit <b>+ Zutat</b> oder der Return-/Weiter-Taste (springt von „Was“ zu „Menge“ und dann in die nächste Zeile). ✕ löscht eine Zeile.</li>
         <li>Ändert sich die Personenzahl, bietet die App an, die Mengen <b>umzurechnen</b>.</li>
         <li><b>Getränke</b> stehen rechts neben dem Essen. Sie werden wie Zutaten eingetragen (was, wie viel, Einheit), bei geänderter Personenzahl mit umgerechnet und kommen mit auf die Einkaufsliste.</li>
         <li><b>Reihenfolge:</b> Mahlzeit am Griff <b>⠿</b> (rechts oben) festhalten und nach oben oder unten ziehen. Danach gilt an diesem Tag deine Reihenfolge; neue Mahlzeiten werden nach Uhrzeit dazwischen einsortiert. Zurück zur Sortierung nach Uhrzeit: ⋯ am Tag.</li>
@@ -366,6 +368,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
     <section data-seite="inst" hidden>
       <h3>Adresse</h3>
       <p><b>https://app-laden.github.io/menuplanung/</b></p>
+      <div id="hilfeAppQR"></div>
       <h3>iPhone / iPad</h3>
       <ol><li>Adresse in Safari öffnen.</li><li>Teilen □↑ → „Zum Home-Bildschirm“ („Als Web-App öffnen“ eingeschaltet lassen) → Hinzufügen.</li><li>Danach nur noch über das Symbol starten. Die App läuft dann auch offline.</li></ol>
       <h3>Android</h3>
@@ -396,7 +399,8 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.3.0';
+const VERSION = '0.3.2';
+const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
 const WT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -852,8 +856,8 @@ function pruefeSkal() {
 const zahlEdit = m => String(Math.round(m * 1000) / 1000).replace('.', ',');
 const einheitOptionen = e => EINHEITEN_WAHL.map(x => `<option value="${x}"${x === e ? ' selected' : ''}>${x || '–'}</option>`).join('');
 function zeileEdit(z) {
-  return `<div class="zrow"><input class="zwas" placeholder="Was" value="${esc(z.name)}" autocomplete="off">
-    <input class="zmenge" inputmode="decimal" placeholder="Menge" value="${z.menge == null ? '' : esc(zahlEdit(z.menge))}">
+  return `<div class="zrow"><input class="zwas" placeholder="Was" value="${esc(z.name)}" autocomplete="off" enterkeyhint="next">
+    <input class="zmenge" inputmode="decimal" placeholder="Menge" value="${z.menge == null ? '' : esc(zahlEdit(z.menge))}" enterkeyhint="next">
     <select class="zeinh" aria-label="Einheit">${einheitOptionen(z.einheit)}</select>
     <button type="button" class="zweg" aria-label="Zeile löschen">✕</button></div>`;
 }
@@ -875,6 +879,7 @@ function blockHtml(g) {
       <button type="button" class="gweg" aria-label="Gericht entfernen" title="Gericht entfernen">✕</button></div>
     <button type="button" class="btn klein guebern" hidden>Zutaten aus der Gerichte-Sammlung übernehmen</button>
     <div class="zeilen gzut">${[...g.zutaten, LEER_ZEILE].map(zeileEdit).join('')}</div>
+    <button type="button" class="btn klein zplus">+ Zutat</button>
   </div>`;
 }
 // Eingaben in Zutaten- und Getränkezeilen (beide Bereiche)
@@ -884,7 +889,25 @@ function zeilenEingabe(e) {
 }
 $('#mzGetr').addEventListener('input', zeilenEingabe);
 $('#mzGetr').addEventListener('change', zeilenEingabe);
+// nächste (leere) Zeile anlegen und hineinspringen
+function naechsteZeile(box, nach) {
+  leerzeileSichern(box);
+  const rows = [...box.querySelectorAll('.zrow')];
+  let ziel = nach ? rows[rows.indexOf(nach) + 1] : null;
+  if (!ziel) ziel = rows.find(r => !r.querySelector('.zwas').value.trim()) || rows[rows.length - 1];
+  ziel.querySelector('.zwas').focus();
+  ziel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+document.getElementById('dlgMahlzeit').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.closest('.zrow')) return;
+  e.preventDefault();
+  const row = e.target.closest('.zrow');
+  if (e.target.classList.contains('zwas')) row.querySelector('.zmenge').focus();
+  else naechsteZeile(row.closest('.zeilen'), row);
+});
 document.getElementById('dlgMahlzeit').addEventListener('click', e => {
+  const plus = e.target.closest('.zplus');
+  if (plus) { naechsteZeile(plus.previousElementSibling, null); return; }
   const x = e.target.closest('.zweg'); if (!x) return;
   const box = x.closest('.zeilen'); x.closest('.zrow').remove(); leerzeileSichern(box); pruefeSkal();
 });
@@ -1257,6 +1280,7 @@ $('#btnTeilen').onclick = oeffneTeilen;
 $('#dlgTeilen').addEventListener('close', stoppeScanner);
 function renderTeilen() {
   const box = $('#tInhalt');
+  setTimeout(() => { const b = $('#tAppQR'); if (b) b.onclick = () => zeigeAppQR($('#tAppBox')); });
   if (!TEIL) {
     box.innerHTML = `<p>Teile Planung und Einkaufsliste mit anderen Geräten. Alle sehen und ändern dasselbe, auch beim Einkaufen.</p>
       <p class="hinweis">Die Daten werden auf dem Gerät verschlüsselt. Der Schlüssel steckt nur im QR-Code. Der Server sieht nur unlesbaren Text.</p>
@@ -1267,7 +1291,10 @@ function renderTeilen() {
       <p class="hinweis">Auf dem anderen Gerät: 👥 → QR-Code zeigen lassen.</p>
       <button class="btn" id="tScanStart" style="width:100%;margin-bottom:8px">📷 QR-Code scannen</button>
       <div id="tScan"></div>
-      <div class="zeile"><input id="tCode" placeholder="oder Code eingeben" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="tBeitreten" style="flex:none">Beitreten</button></div>`;
+      <div class="zeile"><input id="tCode" placeholder="oder Code eingeben" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="tBeitreten" style="flex:none">Beitreten</button></div>
+      <hr class="trenn">
+      <div class="feldtitel">App auf ein anderes Gerät holen</div>
+      <div id="tAppBox"><button class="btn" id="tAppQR" style="width:100%">QR-Code der App zeigen</button></div>`;
     $('#tAnlegen').onclick = anlegen;
     $('#tScanStart').onclick = starteScanner;
     $('#tBeitreten').onclick = () => beitreten($('#tCode').value);
@@ -1275,11 +1302,14 @@ function renderTeilen() {
     box.innerHTML = `<p class="status" id="tStatus">${statusText()}</p>
       <button class="btn" id="tJetzt" style="width:100%;margin-bottom:12px">⇅ Jetzt abgleichen</button>
       <div class="feldtitel">Weiteres Gerät hinzufügen</div>
-      <p class="hinweis">Auf dem neuen Gerät Menüplanung öffnen → 👥 → „QR-Code scannen“.</p>
+      <p class="hinweis">1. Hat das neue Gerät die App noch nicht: unten „QR-Code der App zeigen“. 2. Dann auf dem neuen Gerät Menüplanung öffnen → 👥 → „QR-Code scannen“ und diesen Code hier scannen.</p>
       <div id="tCodeBox"><button class="btn" id="tZeigen" style="width:100%">QR-Code zeigen</button></div>
       <hr class="trenn">
       <button class="btn gefahr" id="tBeenden" style="width:100%">Teilen auf diesem Gerät beenden</button>
-      <p class="hinweis">Die Einträge bleiben auf diesem Gerät als eigene Kopie. Die anderen Geräte teilen weiter.</p>`;
+      <p class="hinweis">Die Einträge bleiben auf diesem Gerät als eigene Kopie. Die anderen Geräte teilen weiter.</p>
+      <hr class="trenn">
+      <div class="feldtitel">App auf ein anderes Gerät holen</div>
+      <div id="tAppBox"><button class="btn" id="tAppQR" style="width:100%">QR-Code der App zeigen</button></div>`;
     $('#tJetzt').onclick = abgleich;
     $('#tZeigen').onclick = zeigeCode;
     $('#tBeenden').onclick = () => {
@@ -1287,6 +1317,15 @@ function renderTeilen() {
       TEIL = null; speichereTeilen(); zeigeStatus(); renderTeilen(); toast('Teilen beendet');
     };
   }
+}
+async function zeigeAppQR(ziel) {
+  try {
+    await ladeSkript('qrcode.js');
+    const qr = qrcode(0, 'M'); qr.addData(APP_ADRESSE); qr.make();
+    ziel.innerHTML = '<div class="qr">' + qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true }) + '</div>'
+      + '<p class="hinweis" style="text-align:center">' + APP_ADRESSE + '</p>'
+      + '<p class="hinweis">Mit der Kamera des anderen Geräts scannen → Link öffnet Safari → Teilen □↑ → „Zum Home-Bildschirm“. Danach die App über das Symbol öffnen und unter 👥 „QR-Code scannen“ wählen, um der gemeinsamen Planung beizutreten.</p>';
+  } catch (e) { ziel.innerHTML = '<p>' + APP_ADRESSE + '</p>'; }
 }
 async function zeigeCode() {
   const code = await codeAusSchluessel(vonB64u(TEIL.k)), ziel = $('#tCodeBox');
@@ -1428,7 +1467,7 @@ $('#esAlles').onclick = () => {
 };
 
 /* ---------- Hilfe ---------- */
-$('#btnHilfe').onclick = () => { $('#dlgHilfe').showModal(); $('#dlgHilfe').scrollTop = 0; };
+$('#btnHilfe').onclick = () => { $('#dlgHilfe').showModal(); $('#dlgHilfe').scrollTop = 0; if (!$('#hilfeAppQR').innerHTML) zeigeAppQR($('#hilfeAppQR')); };
 $('#hilfeTabs').onclick = e => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
   document.querySelectorAll('#hilfeTabs button').forEach(x => x.classList.toggle('an', x === b));
