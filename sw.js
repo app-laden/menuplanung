@@ -1,7 +1,7 @@
 // Menüplanung – Service Worker (Offline-Betrieb und Update-Erkennung)
-const VERSION = '0.1.3';
+const VERSION = '0.2.0';
 const CACHE = 'mnp-cache-' + VERSION;
-const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'qrcode.js', 'jsQR.js'];
 
 self.addEventListener('install', e => {
   // cache: 'reload' – nie eine alte Datei aus dem Browser-Zwischenspeicher übernehmen

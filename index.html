@@ -35,6 +35,26 @@ html.ios #kopf{padding-top:calc(34px + var(--sat))}
 #kopf h1{flex:1;margin:0;font-size:1.2rem;font-weight:650}
 .kopfbtn{background:rgba(255,255,255,.15);border:0;border-radius:10px;min-width:44px;height:40px;font-size:1.15rem;color:#fff}
 .kopfbtn.breit{padding:0 12px;font-size:1rem;font-weight:600}
+.kopfbtn.breit{min-width:54px}
+#listeAnz{margin-left:4px;font-size:.95rem}
+#btnTeilen{position:relative}
+#btnTeilen::after{content:'';position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:transparent}
+#btnTeilen.ok::after{background:#7ee2a8}
+#btnTeilen.laeuft::after{background:#fff;animation:blink 1s infinite}
+#btnTeilen.fehler::after{background:#ffb74d}
+@keyframes blink{50%{opacity:.2}}
+.ekliste.dick label{font-size:1.08rem;padding:11px 0}
+.ekliste.dick input{width:26px;height:26px}
+.ekliste li{display:flex;align-items:center}
+.ekliste li label{flex:1}
+.ekliste .liweg{flex:none;border:0;background:none;color:var(--grau);font-size:1rem;width:38px;height:38px}
+.ekliste li.erledigt .txt{text-decoration:line-through;color:var(--grau)}
+.qr{background:#fff;padding:8px;border-radius:12px;max-width:280px;margin:0 auto 10px}
+.qr svg{display:block;width:100%;height:auto}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:.95rem;text-align:center;word-break:break-all;background:var(--hg);border-radius:10px;padding:10px;margin:6px 0}
+#tScan video{width:100%;border-radius:12px;background:#000;margin-bottom:8px}
+.status{font-size:.9rem;margin:0 0 10px}
+.trenn{border:0;border-top:1px solid var(--linie);margin:16px 0}
 #updateLeiste{background:#1f8f4a;color:#fff;text-align:center;padding:10px;font-weight:600;cursor:pointer}
 main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90px + var(--sab)) calc(12px + var(--sal))}
 .tipp{background:var(--gruen-hell);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:.95rem}
@@ -152,7 +172,8 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 <body>
 <header id="kopf">
   <h1>Menüplanung</h1>
-  <button id="btnEinkauf" class="kopfbtn breit" title="Einkaufsliste erstellen">🛒 Einkauf</button>
+  <button id="btnListe" class="kopfbtn breit" title="Einkaufsliste">🛒<span id="listeAnz"></span></button>
+  <button id="btnTeilen" class="kopfbtn" title="Mit anderen teilen" aria-label="Mit anderen teilen">👥</button>
   <button id="btnEinst" class="kopfbtn" title="Einstellungen" aria-label="Einstellungen">⚙︎</button>
   <button id="btnHilfe" class="kopfbtn" title="Hilfe" aria-label="Hilfe">?</button>
 </header>
@@ -210,22 +231,42 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <!-- Einkauf -->
 <dialog id="dlgEinkauf">
-  <div class="dlgkopf"><h2>Einkaufsliste</h2><button class="btn klein" data-schliessen>✕</button></div>
+  <div class="dlgkopf"><h2>Zutaten aus dem Plan</h2><button class="btn klein" data-schliessen>✕</button></div>
   <div class="dlginhalt">
     <div class="feld"><span class="feldtitel">Für welche Tage?</span><div class="ektage" id="ekTage"></div></div>
     <div class="feld"><span class="feldtitel" id="ekAnzahl">Zutaten</span>
-      <p class="hinweis" style="margin:0 0 6px">Was schon im Haus ist, abhaken (durchgestrichen = wird nicht übertragen).</p>
+      <p class="hinweis" style="margin:0 0 6px">Was schon im Haus ist, abhaken (durchgestrichen = kommt nicht auf die Liste).</p>
       <ul class="ekliste" id="ekListe"></ul>
     </div>
     <div class="feld"><label for="ekExtra">Weitere Artikel (eine Zeile je Artikel)</label><textarea id="ekExtra" rows="3" placeholder="z. B. Milch&#10;Brot"></textarea></div>
   </div>
   <div class="dlgfuss">
-    <div class="uebertragen">
-      <button class="btn primaer" id="ekKurz">➜ In die Einkaufsliste eintragen</button>
-      <button class="btn" id="ekTeilen">Teilen …</button>
-      <button class="btn" id="ekKopieren">Kopieren</button>
+    <button class="btn primaer" id="ekUebernehmen" style="flex:1">In die Einkaufsliste übernehmen</button>
+  </div>
+</dialog>
+
+<!-- Gemeinsame Einkaufsliste -->
+<dialog id="dlgListe">
+  <div class="dlgkopf"><h2>Einkaufsliste</h2><button class="btn klein" data-schliessen>✕</button></div>
+  <div class="dlginhalt">
+    <div class="zeile" style="margin-bottom:6px"><input id="liNeu" placeholder="Artikel, z. B. 1 l Milch" autocomplete="off" enterkeyhint="done"><button class="btn" id="liAdd" style="flex:none" aria-label="Hinzufügen">＋</button></div>
+    <ul class="ekliste dick" id="liOffen"></ul>
+    <div id="liErledigtBox">
+      <div class="feldtitel" style="margin-top:14px" id="liErlTitel">Erledigt</div>
+      <ul class="ekliste" id="liErledigt"></ul>
+      <button class="btn klein" id="liAufraeumen" style="margin-top:8px">Erledigte entfernen</button>
     </div>
   </div>
+  <div class="dlgfuss">
+    <button class="btn primaer" id="liAusPlan" style="flex:1">＋ Zutaten aus dem Plan</button>
+    <button class="btn" id="liText">Als Text …</button>
+  </div>
+</dialog>
+
+<!-- Teilen -->
+<dialog id="dlgTeilen">
+  <div class="dlgkopf"><h2>Mit anderen teilen</h2><button class="btn klein" data-schliessen>✕</button></div>
+  <div class="dlginhalt" id="tInhalt"></div>
 </dialog>
 
 <!-- Einstellungen -->
@@ -240,8 +281,6 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <ul class="liste" id="esArten"></ul>
       <div class="zeile"><input id="esArtNeu" placeholder="z. B. Vesper"><button class="btn" id="esArtAdd" style="flex:none">Hinzufügen</button></div>
     </div>
-    <div class="feld"><label for="esKurz">Name des Kurzbefehls (iPhone/iPad/Mac)</label><input id="esKurz">
-      <p class="hinweis">Muss genau so heißen wie der Kurzbefehl in der App „Kurzbefehle“. Einrichtung: ? → Einkaufsliste.</p></div>
     <div class="feld"><label for="esFormat">Schreibweise der Einträge</label>
       <select id="esFormat"><option value="menge">500 g Hackfleisch</option><option value="name">Hackfleisch (500 g)</option></select></div>
     <details><summary>Gerichte-Sammlung (<span id="esGerAnz">0</span>)</summary>
@@ -257,7 +296,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <button class="btn" id="esAlt">Vergangene Tage löschen</button>
         <button class="btn gefahr" id="esAlles">Alles löschen</button>
       </div>
-      <p class="hinweis">Die Daten liegen nur auf diesem Gerät. Zum Weitergeben an ein anderes Gerät „Sichern“ und dort „Öffnen“.</p>
+      <p class="hinweis">Ohne Teilen liegen die Daten nur auf diesem Gerät. Gemeinsam mit anderen nutzen: 👥 oben. „Sichern“ legt zusätzlich eine Sicherungsdatei ab.</p>
     </div>
     <p class="hinweis">Version <span id="esVersion"></span></p>
   </div>
@@ -274,7 +313,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
   <div class="dlgkopf"><h2>Hilfe</h2><button class="btn klein" data-schliessen>✕</button></div>
   <div class="tabs" id="hilfeTabs">
     <button data-tab="bed" class="an">Bedienung</button>
-    <button data-tab="ek">Einkaufsliste</button>
+    <button data-tab="ek">Einkauf &amp; Teilen</button>
     <button data-tab="inst">Installation</button>
     <button data-tab="ds">Datenschutz &amp; Haftung</button>
     <button data-tab="ueber">Über diese App</button>
@@ -302,25 +341,26 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li><b>Gerichte-Sammlung:</b> Jedes gespeicherte Gericht wird gemerkt. Beim nächsten Mal den Namen tippen, die Zutaten werden passend zur Personenzahl übernommen.</li>
       </ul>
       <h3>Einkaufen</h3>
-      <p><b>🛒 Einkauf</b> fasst die Zutaten der gewählten Tage zusammen (gleiche Zutaten werden addiert, kg/g und l/ml umgerechnet). Vorhandenes abhaken, eigene Artikel ergänzen, dann übertragen. Danach fragt die App, ob die Tage als „übertragen“ (🛒✓) markiert werden sollen. Beim nächsten Einkauf sind sie dann nicht mehr vorgewählt.</p>
+      <p><b>🛒</b> öffnet die Einkaufsliste. Mit „＋ Zutaten aus dem Plan“ kommen die Zutaten der gewählten Tage hinein, beim Einkaufen hakt man ab. Mehr unter „Einkauf &amp; Teilen“.</p>
     </section>
     <section data-seite="ek" hidden>
-      <h3>Auf Knopfdruck in die Einkaufsliste (iPhone, iPad, Mac)</h3>
-      <p>„➜ In die Einkaufsliste eintragen“ startet einen Kurzbefehl. Er trägt jede Zeile als eigenen Eintrag in die Liste <b>Einkaufsliste</b> der App <b>Erinnerungen</b> ein. Der Kurzbefehl wird einmal pro Gerät angelegt (mit iCloud gilt er auf allen Geräten):</p>
-      <ol>
-        <li>In der App <b>Erinnerungen</b> eine Liste <b>Einkaufsliste</b> anlegen, falls es sie noch nicht gibt (Listentyp „Einkaufen“ sortiert automatisch nach Warengruppen).</li>
-        <li>App <b>Kurzbefehle</b> öffnen → <b>+</b> → oben den Namen <b>Zur Einkaufsliste</b> eingeben.</li>
-        <li>Aktion <b>„Text teilen“</b> (engl. „Split Text“) hinzufügen: <i>Kurzbefehleingabe</i> teilen bei <i>Neue Zeilen</i>.</li>
-        <li>Aktion <b>„Wiederholen mit jedem Objekt“</b> hinzufügen (Eingabe: <i>Geteilter Text</i>).</li>
-        <li>Innerhalb der Wiederholung Aktion <b>„Erinnerung hinzufügen“</b>: Text <i>Wiederholungsobjekt</i>, Liste <i>Einkaufsliste</i>.</li>
-        <li>Fertig. Beim ersten Start fragt iOS einmal, ob der Kurzbefehl auf Erinnerungen zugreifen darf.</li>
-      </ol>
-      <p>Heißt der Kurzbefehl anders, den Namen unter ⚙︎ anpassen.</p>
-      <h3>Andere Einkaufs-Apps</h3>
+      <h3>Einkaufsliste</h3>
       <ul>
-        <li><b>Teilen …</b> öffnet das Teilen-Menü. Apps wie Bring! oder Notizen nehmen den Text dort an.</li>
-        <li><b>Kopieren</b> legt alle Zeilen in die Zwischenablage. In vielen Listen-Apps (auch Erinnerungen) wird beim Einfügen jede Zeile ein eigener Eintrag.</li>
+        <li><b>🛒</b> oben öffnet die gemeinsame Einkaufsliste. Die Zahl zeigt die offenen Artikel.</li>
+        <li><b>＋ Zutaten aus dem Plan:</b> Tage antippen, die Zutaten werden zusammengezählt (gleiche Zutaten addiert, kg/g und l/ml umgerechnet). Was schon im Haus ist, abhaken. „In die Einkaufsliste übernehmen“ trägt alles ein. Steht ein Artikel dort schon offen, wird die Menge dazugezählt. Die Tage bekommen 🛒✓.</li>
+        <li>Oben in der Liste kannst du eigene Artikel eintragen, z. B. „1 l Milch“.</li>
+        <li><b>Beim Einkaufen</b> abhaken. Erledigtes rutscht nach unten. „Erledigte entfernen“ räumt auf.</li>
+        <li><b>Als Text …</b> gibt die offenen Artikel über das Teilen-Menü weiter oder kopiert sie.</li>
       </ul>
+      <h3>Mit anderen teilen (👥)</h3>
+      <ol>
+        <li>Erstes Gerät: 👥 → <b>Gemeinsame Planung anlegen</b>. Die bisherigen Einträge werden übernommen.</li>
+        <li>Es erscheint ein QR-Code (über „QR-Code zeigen“ jederzeit wieder).</li>
+        <li>Weiteres Gerät: Menüplanung öffnen → 👥 → <b>QR-Code scannen</b> (Kamera erlauben) oder den Code eintippen.</li>
+      </ol>
+      <p>Danach sehen alle Geräte dasselbe: Tage, Mahlzeiten, Personen, Gerichte-Sammlung und Einkaufsliste. Änderungen kommen nach wenigen Sekunden an. Ohne Internet arbeitet die App normal weiter und gleicht später ab. Ändern zwei Geräte gleichzeitig, bleiben beide Änderungen erhalten; nur wenn beide denselben Eintrag ändern, gilt die neuere.</p>
+      <p>Der Punkt am 👥-Knopf: grün = abgeglichen, blinkt = läuft, orange = gerade kein Abgleich möglich.</p>
+      <p class="hinweis">Den Code nur Leuten geben, die mitplanen sollen. Ein Gerät lässt sich nicht von außen entfernen; im Zweifel eine neue gemeinsame Planung anlegen.</p>
     </section>
     <section data-seite="inst" hidden>
       <h3>Adresse</h3>
@@ -334,11 +374,11 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <h3>Neue Version</h3>
       <p>App mit Internet öffnen → grüne Leiste „Neue Version bereit“ antippen. Die Planung bleibt erhalten.</p>
       <h3>Mehrere Geräte</h3>
-      <p>Jedes Gerät hat seinen eigenen Speicher. Zum Übertragen unter ⚙︎ „Sichern“ (Datei, z. B. in iCloud) und auf dem anderen Gerät „Öffnen“.</p>
+      <p>Über 👥 teilen mehrere Geräte eine gemeinsame Planung (siehe „Einkauf &amp; Teilen“). Ohne Teilen hat jedes Gerät seinen eigenen Speicher.</p>
     </section>
     <section data-seite="ds" hidden>
       <h3>Datenschutz</h3>
-      <p>Alle Eingaben (Tage, Gerichte, Zutaten, Namen) bleiben nur auf diesem Gerät im Speicher des Browsers. Die App sendet nichts an einen Server. Die Seite selbst wird bei GitHub (GitHub Pages) bereitgestellt. GitHub verarbeitet beim Aufruf technische Daten wie die IP-Adresse. Beim Übertragen an eine Einkaufs-App gelten deren Datenschutzbestimmungen.</p>
+      <p>Ohne Teilen bleiben alle Eingaben (Tage, Gerichte, Zutaten, Namen, Einkaufsliste) nur auf diesem Gerät im Speicher des Browsers.</p><p>Beim Teilen werden die Daten auf dem Gerät mit AES-256 verschlüsselt und über einen Server bei Cloudflare zwischen den geteilten Geräten ausgetauscht. Der Schlüssel steckt nur im QR-Code und geht nie über das Internet; der Server sieht nur unlesbaren Text sowie technische Daten (Zeitpunkte, Größe, IP-Adressen).</p><p>Die Seite selbst wird bei GitHub (GitHub Pages) bereitgestellt. GitHub verarbeitet beim Aufruf technische Daten wie die IP-Adresse.</p>
       <h3>Haftungsausschluss</h3>
       <p>Die App wird ohne Gewähr und ohne Anspruch auf Fehlerfreiheit bereitgestellt. Mengen, Umrechnungen und zusammengefasste Einkaufslisten bitte prüfen. Für Schäden oder Datenverluste wird keine Haftung übernommen, soweit gesetzlich zulässig. Wichtige Planungen regelmäßig über „Sichern“ als Datei ablegen.</p>
     </section>
@@ -355,7 +395,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.1.3';
+const VERSION = '0.2.0';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
 const WT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -367,8 +407,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 
 /* ---------- Daten ---------- */
 function leer() {
-  return { v: 1, tage: [], personen: [], arten: ['Frühstück','Mittagessen','Abendessen'], gerichte: {},
-           einst: { kurzbefehl: 'Zur Einkaufsliste', format: 'menge', frueherZeigen: false } };
+  return { v: 1, tage: [], personen: [], arten: ['Frühstück','Mittagessen','Abendessen'], gerichte: {}, liste: [],
+           zeit: {}, weg: {},                           // Zeitstempel je Eintrag und gelöschte Einträge (für den Abgleich)
+           einst: { format: 'menge', frueherZeigen: false } };
 }
 function normalisiere(x) {
   const d = Object.assign(leer(), x);
@@ -379,6 +420,9 @@ function normalisiere(x) {
       if (!Array.isArray(n.gerichte)) n.gerichte = (m.gericht || m.zutaten) ? [{ name: m.gericht || '', zutaten: m.zutaten || '' }] : [];
       delete n.gericht; delete n.zutaten;
       return n; }) }));
+  d.liste = (Array.isArray(d.liste) ? d.liste : []).map(i => Object.assign({ id: uid(), name: '', menge: null, einheit: '', erledigt: false, quellen: [] }, i));
+  d.zeit = Object.assign({}, x.zeit); d.weg = Object.assign({}, x.weg);
+  delete d.einst.kurzbefehl;
   return d;
 }
 function laden() {
@@ -386,9 +430,90 @@ function laden() {
   return leer();
 }
 let D = laden();
-function speichern() {
+function ablegenLokal() {
   try { localStorage.setItem(SPEICHER, JSON.stringify(D)); } catch (e) { toast('Speichern fehlgeschlagen'); }
 }
+// Jede Änderung: geänderte Einträge bekommen einen Zeitstempel, gelöschte werden vermerkt, dann abgleichen
+function speichern() {
+  if (stempeln() && TEIL) { TEIL.offen = true; speichereTeilen(); }
+  ablegenLokal();
+  abgleichBald();
+}
+
+/* ---------- Einträge für den Abgleich ---------- */
+// Jeder Eintrag hat einen Schlüssel: d:<Tag>, m:<Mahlzeit>, p:<Person>, g:<Gericht>, l:<Listenartikel>, arten
+function datensaetze(d) {
+  const r = {};
+  d.tage.forEach(t => {
+    r['d:' + t.id] = JSON.stringify({ id: t.id, datum: t.datum, uebertragen: !!t.uebertragen, manuell: !!t.manuell,
+      ordnung: t.manuell ? t.mahlzeiten.map(m => m.id) : null });
+    t.mahlzeiten.forEach(m => { r['m:' + m.id] = JSON.stringify(Object.assign({}, m, { tag: t.id })); });
+  });
+  d.personen.forEach(p => { r['p:' + p.id] = JSON.stringify(p); });
+  Object.entries(d.gerichte).forEach(([k, g]) => { r['g:' + k] = JSON.stringify(g); });
+  d.liste.forEach(i => { r['l:' + i.id] = JSON.stringify(i); });
+  r.arten = JSON.stringify(d.arten);
+  return r;
+}
+let SNAP = datensaetze(D);
+function stempeln() {
+  const neu = datensaetze(D), jetzt = Date.now(); let anders = false;
+  for (const k in neu) if (neu[k] !== SNAP[k]) { D.zeit[k] = jetzt; delete D.weg[k]; anders = true; }
+  for (const k in SNAP) if (!(k in neu)) { D.weg[k] = jetzt; delete D.zeit[k]; anders = true; }
+  SNAP = neu; return anders;
+}
+// Zwei Stände zusammenführen: je Eintrag gewinnt die neuere Änderung; Gelöschtes bleibt gelöscht
+function zusammenfuehren(a, b) {
+  const ra = datensaetze(a), rb = datensaetze(b), za = a.zeit, zb = b.zeit;
+  const weg = Object.assign({}, a.weg);
+  for (const [k, t] of Object.entries(b.weg)) if (!(weg[k] >= t)) weg[k] = t;
+  const grenze = Date.now() - 90 * 864e5;            // Lösch-Vermerke nach 90 Tagen vergessen
+  for (const k in weg) if (weg[k] < grenze) delete weg[k];
+  const rec = {}, zeit = {};
+  for (const k of new Set([...Object.keys(ra), ...Object.keys(rb)])) {
+    let w, t;
+    if (!(k in rb)) { w = ra[k]; t = za[k] || 0; }
+    else if (!(k in ra)) { w = rb[k]; t = zb[k] || 0; }
+    else { const ta = za[k] || 0, tb = zb[k] || 0;
+      if (ta > tb || (ta === tb && ra[k] >= rb[k])) { w = ra[k]; t = ta; } else { w = rb[k]; t = tb; } }
+    if (weg[k] !== undefined && weg[k] >= t) continue;
+    rec[k] = JSON.parse(w); zeit[k] = t;
+  }
+  const d = leer(); d.einst = a.einst; d.zeit = zeit; d.weg = weg;
+  if (rec.arten) d.arten = rec.arten;
+  const pIds = [...new Set([...a.personen, ...b.personen].map(p => p.id))];
+  d.personen = pIds.filter(id => rec['p:' + id]).map(id => rec['p:' + id]);
+  const tage = {};
+  for (const k in rec) {
+    if (k.startsWith('g:')) d.gerichte[k.slice(2)] = rec[k];
+    else if (k.startsWith('l:')) d.liste.push(rec[k]);
+    else if (k.startsWith('d:')) { const t = rec[k]; tage[t.id] = { id: t.id, datum: t.datum, uebertragen: t.uebertragen, manuell: t.manuell, ordnung: t.ordnung, mahlzeiten: [] }; }
+  }
+  for (const k in rec) if (k.startsWith('m:')) {
+    const m = rec[k], t = tage[m.tag]; delete m.tag;
+    if (t) t.mahlzeiten.push(m);
+  }
+  d.tage = Object.values(tage).map(t => {
+    if (t.manuell && t.ordnung) {
+      const pos = id => { const i = t.ordnung.indexOf(id); return i < 0 ? 1e9 : i; };
+      t.mahlzeiten.sort((x, y) => pos(x.id) - pos(y.id) || mzSort(x, y));
+    }
+    delete t.ordnung; return t;
+  }).sort((x, y) => x.datum.localeCompare(y.datum));
+  return d;
+}
+// Gleiches Datum doppelt (zwei Geräte haben denselben Tag angelegt) → zu einem Tag zusammenlegen
+function tageZusammenlegen() {
+  let anders = false; const nachDatum = {};
+  [...D.tage].sort((a, b) => a.id < b.id ? -1 : 1).forEach(t => {
+    const erst = nachDatum[t.datum];
+    if (!erst) { nachDatum[t.datum] = t; return; }
+    erst.mahlzeiten.push(...t.mahlzeiten); erst.uebertragen = erst.uebertragen && t.uebertragen;
+    D.tage = D.tage.filter(x => x !== t); anders = true;
+  });
+  return anders;
+}
+const geteilt = d => ({ v: 1, tage: d.tage, personen: d.personen, arten: d.arten, gerichte: d.gerichte, liste: d.liste, zeit: d.zeit, weg: d.weg });
 
 /* ---------- Datum ---------- */
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -824,10 +949,8 @@ $('#ekListe').onchange = e => {
   const k = e.target.dataset.k; if (k == null) return;
   e.target.checked ? EK.aus.add(k) : EK.aus.delete(k); renderEinkauf();
 };
-function einkaufZeilen() {
-  const z = sammle(EK.tage).filter(i => !EK.aus.has(i.key)).map(zeileText);
-  const extra = $('#ekExtra').value.split('\n').map(s => s.trim()).filter(Boolean);
-  return [...z, ...extra];
+function einkaufZeilen() {        // Text der offenen Artikel der gemeinsamen Liste
+  return offeneArtikel().map(zeileText);
 }
 async function kopiere(t) {
   try { await navigator.clipboard.writeText(t); return true; }
@@ -838,42 +961,305 @@ async function kopiere(t) {
     ta.remove(); return ok;
   }
 }
-function fragMarkieren() {
-  if (!EK.tage.size) return;
-  if (confirm('Die gewählten Tage als „übertragen“ (🛒✓) markieren?')) {
-    D.tage.forEach(t => { if (EK.tage.has(t.id)) t.uebertragen = true; });
-    $('#ekExtra').value = '';
-    speichern(); render(); $('#dlgEinkauf').close();
-  }
+$('#ekUebernehmen').onclick = () => {
+  const gewaehlt = sammle(EK.tage).filter(i => !EK.aus.has(i.key));
+  const extra = $('#ekExtra').value.split('\n').map(parseZeile).filter(p => p && p.name);
+  if (!gewaehlt.length && !extra.length) { toast('Nichts ausgewählt'); return; }
+  gewaehlt.forEach(i => addiere({ name: i.name, menge: i.menge, einheit: i.einheit, quellen: i.quellen }));
+  extra.forEach(p => addiere(Object.assign(p, { quellen: [] })));
+  D.tage.forEach(t => { if (EK.tage.has(t.id)) t.uebertragen = true; });
+  $('#ekExtra').value = '';
+  speichern(); render(); $('#dlgEinkauf').close(); renderListe();
+  toast((gewaehlt.length + extra.length) + ' Artikel übernommen');
+};
+
+/* ---------- Gemeinsame Einkaufsliste ---------- */
+function basisEinheit(menge, einheit) {
+  if (menge != null && BASIS[einheit]) return [menge * BASIS[einheit][1], BASIS[einheit][0]];
+  return [menge, einheit];
 }
-async function uebertrage(wie) {
-  const zeilen = einkaufZeilen();
-  if (!zeilen.length) { toast('Nichts zum Übertragen ausgewählt'); return; }
+function addiere(p) {
+  const [menge, einheit] = basisEinheit(p.menge, p.einheit);
+  const nk = p.name.trim().toLowerCase().replace(/\s+/g, ' ');
+  const da = D.liste.find(i => !i.erledigt && i.name.toLowerCase().replace(/\s+/g, ' ') === nk && (i.einheit === einheit || i.menge == null || menge == null));
+  if (da) {
+    if (menge != null) { if (da.menge == null) { da.menge = menge; da.einheit = einheit; } else da.menge += menge; }
+    (p.quellen || []).forEach(q => { if (!da.quellen.includes(q)) da.quellen.push(q); });
+  } else D.liste.push({ id: uid(), name: p.name.trim(), menge, einheit, erledigt: false, quellen: [...(p.quellen || [])] });
+}
+const nachName = (a, b) => a.name.localeCompare(b.name, 'de');
+const offeneArtikel = () => D.liste.filter(i => !i.erledigt).sort(nachName);
+function zeigeAnzahl() { const n = D.liste.filter(i => !i.erledigt).length; $('#listeAnz').textContent = n ? n : ''; }
+function liHtml(i) {
+  return `<li class="${i.erledigt ? 'erledigt' : ''}"><label><input type="checkbox" data-li="${i.id}"${i.erledigt ? ' checked' : ''}>
+    <span class="txt">${esc(zeileText(i))}${i.quellen.length ? `<small>${esc(i.quellen.join(' · '))}</small>` : ''}</span></label>
+    <button class="liweg" data-liweg="${i.id}" aria-label="Artikel löschen">✕</button></li>`;
+}
+function renderListe() {
+  zeigeAnzahl();
+  if (!$('#dlgListe').open) return;
+  const offen = offeneArtikel(), erl = D.liste.filter(i => i.erledigt).sort(nachName);
+  $('#liOffen').innerHTML = offen.length ? offen.map(liHtml).join('') : '<li class="hinweis" style="padding:10px 0">Die Liste ist leer. Unten „＋ Zutaten aus dem Plan“ oder oben einen Artikel eintragen.</li>';
+  $('#liErledigtBox').hidden = !erl.length;
+  $('#liErlTitel').textContent = 'Erledigt (' + erl.length + ')';
+  $('#liErledigt').innerHTML = erl.map(liHtml).join('');
+}
+function oeffneListe() { $('#dlgListe').showModal(); renderListe(); $('#dlgListe').scrollTop = 0; abgleich(); }
+$('#btnListe').onclick = oeffneListe;
+$('#dlgListe').addEventListener('change', e => {
+  const id = e.target.dataset.li; if (!id) return;
+  const i = D.liste.find(x => x.id === id); if (!i) return;
+  i.erledigt = e.target.checked; speichern(); renderListe();
+});
+$('#dlgListe').addEventListener('click', e => {
+  const b = e.target.closest('[data-liweg]'); if (!b) return;
+  D.liste = D.liste.filter(x => x.id !== b.dataset.liweg); speichern(); renderListe();
+});
+function liHinzu() {
+  const p = parseZeile($('#liNeu').value); if (!p || !p.name) return;
+  addiere(Object.assign(p, { quellen: [] })); $('#liNeu').value = ''; speichern(); renderListe(); $('#liNeu').focus();
+}
+$('#liAdd').onclick = liHinzu;
+$('#liNeu').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); liHinzu(); } });
+$('#liAufraeumen').onclick = () => {
+  const n = D.liste.filter(i => i.erledigt).length;
+  if (!confirm(n + ' erledigte Artikel entfernen? (Auch auf den anderen Geräten)')) return;
+  D.liste = D.liste.filter(i => !i.erledigt); speichern(); renderListe();
+};
+$('#liAusPlan').onclick = oeffneEinkauf;
+$('#liText').onclick = async () => {
+  const zeilen = einkaufZeilen(); if (!zeilen.length) { toast('Keine offenen Artikel'); return; }
   const text = zeilen.join('\n');
-  if (wie === 'kurz') {
-    location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(D.einst.kurzbefehl) + '&input=text&text=' + encodeURIComponent(text);
-    setTimeout(fragMarkieren, 1200);
-  } else if (wie === 'teilen') {
-    if (!navigator.share) { toast('Teilen wird hier nicht unterstützt – bitte „Kopieren“'); return; }
-    try { await navigator.share({ text }); fragMarkieren(); }
-    catch (e) { if (e.name !== 'AbortError') toast('Teilen nicht möglich – bitte „Kopieren“'); }
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  toast(await kopiere(text) ? zeilen.length + ' Artikel kopiert' : 'Kopieren nicht möglich');
+};
+
+
+/* ---------- Teilen: verschlüsselter Abgleich über den Briefkasten ----------
+   - Das erste Gerät erzeugt einen zufälligen 256-Bit-Schlüssel und zeigt ihn als QR-Code (MNP1: + 56 Zeichen).
+   - Daraus per HKDF: Briefkasten-Kennung (64 Hex) und AES-256-GCM-Schlüssel. Der Schlüssel geht nie über das Internet.
+   - Der Briefkasten (Cloudflare Worker) sieht nur verschlüsselten Text. Er nimmt einen neuen Stand nur an, wenn das Gerät
+     den neuesten kannte (basis = Version); sonst werden beide Stände zusammengeführt und erneut gesendet. */
+const BRIEFKASTEN = 'https://menuplanung-briefkasten.app-laden.workers.dev';
+const TEILEN = 'mnp-teilen';
+let TEIL = (() => { try { return JSON.parse(localStorage.getItem(TEILEN)) || null; } catch (e) { return null; } })();
+function speichereTeilen() { try { TEIL ? localStorage.setItem(TEILEN, JSON.stringify(TEIL)) : localStorage.removeItem(TEILEN); } catch (e) {} }
+
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';           // ohne I, O, 0, 1 (Verwechslungsgefahr)
+const enc = t => new TextEncoder().encode(t);
+function b64u(bytes) { let s = ''; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function vonB64u(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; const s = atob(t); return Uint8Array.from(s, c => c.charCodeAt(0)); }
+function hex(buf) { return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+function zuCode(bytes) {
+  let bits = 0, wert = 0, aus = '';
+  for (const b of bytes) { wert = (wert << 8) | b; bits += 8; while (bits >= 5) { aus += ALPHA[(wert >>> (bits - 5)) & 31]; bits -= 5; } wert &= (1 << bits) - 1; }
+  if (bits) aus += ALPHA[(wert << (5 - bits)) & 31];
+  return aus;
+}
+function vonCode(code) {
+  let bits = 0, wert = 0; const aus = [];
+  for (const c of code) { const i = ALPHA.indexOf(c); if (i < 0) return null; wert = (wert << 5) | i; bits += 5; if (bits >= 8) { aus.push((wert >>> (bits - 8)) & 255); bits -= 8; wert &= (1 << bits) - 1; } }
+  return new Uint8Array(aus.slice(0, 32));
+}
+async function pruefzeichen(bytes) { return zuCode(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).slice(0, 4); }
+async function codeAusSchluessel(bytes) { return zuCode(bytes) + await pruefzeichen(bytes); }   // 56 Zeichen
+async function schluesselAusCode(text) {
+  const c = String(text || '').toUpperCase().replace(/^MNP1[:\-]?/, '').replace(/[^A-Z0-9]/g, '');
+  if (c.length !== 56) return null;
+  const bytes = vonCode(c.slice(0, 52));
+  if (!bytes || bytes.length !== 32) return null;
+  return (await pruefzeichen(bytes)) === c.slice(52) ? bytes : null;
+}
+const gruppiert = code => code.match(/.{1,4}/g).join('-');
+const _schl = {};
+async function schluessel() {
+  if (_schl[TEIL.k]) return _schl[TEIL.k];
+  const basis = await crypto.subtle.importKey('raw', vonB64u(TEIL.k), 'HKDF', false, ['deriveBits', 'deriveKey']);
+  const salz = enc('menuplanung-v1');
+  const kennung = hex(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salz, info: enc('kennung') }, basis, 256));
+  const aes = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: salz, info: enc('inhalt') }, basis, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return (_schl[TEIL.k] = { kennung, aes });
+}
+async function verschluesseln(obj) {
+  const { aes } = await schluessel();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc('plan') }, aes, enc(JSON.stringify(obj))));
+  const alles = new Uint8Array(12 + ct.length); alles.set(iv); alles.set(ct, 12);
+  return b64u(alles);
+}
+async function entschluesseln(text) {
+  const { aes } = await schluessel();
+  const b = vonB64u(text);
+  const klar = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: enc('plan') }, aes, b.slice(12));
+  return JSON.parse(new TextDecoder().decode(klar));
+}
+
+const SYNC = { laeuft: false, nochmal: false, fehler: false, timer: null };
+function zeigeStatus() {
+  const b = $('#btnTeilen');
+  b.className = 'kopfbtn' + (!TEIL ? '' : SYNC.laeuft ? ' laeuft' : SYNC.fehler ? ' fehler' : ' ok');
+  b.title = !TEIL ? 'Mit anderen teilen' : SYNC.fehler ? 'Geteilt – Abgleich gerade nicht möglich' : 'Geteilt';
+  if ($('#dlgTeilen').open && TEIL) { const st = $('#tStatus'); if (st) st.innerHTML = statusText(); }
+}
+function statusText() {
+  if (SYNC.laeuft) return '⇅ Wird abgeglichen …';
+  if (SYNC.fehler) return '⚠︎ Abgleich gerade nicht möglich (kein Internet?). Änderungen werden später gesendet.';
+  return TEIL.zuletzt ? '✓ Abgeglichen um ' + new Date(TEIL.zuletzt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : 'Noch nicht abgeglichen';
+}
+function abgleichBald() { if (!TEIL) return; clearTimeout(SYNC.timer); SYNC.timer = setTimeout(abgleich, 800); }
+// Stand vom Briefkasten übernehmen (zusammenführen)
+async function uebernimm(e) {
+  const entfernt = normalisiere(await entschluesseln(e.daten));
+  stempeln();                                         // eigene, noch nicht gestempelte Änderungen sichern
+  D = zusammenfuehren(D, entfernt);
+  const zusammengelegt = tageZusammenlegen();
+  SNAP = datensaetze(D);
+  if (zusammengelegt) stempeln();
+  TEIL.version = e.version;
+  const vgl = d => JSON.stringify([datensaetze(d), d.zeit, d.weg]);
+  if (zusammengelegt || vgl(D) !== vgl(normalisiere(entfernt))) TEIL.offen = true;
+  ablegenLokal(); speichereTeilen();
+  render(); renderListe();
+  if ($('#dlgEinkauf').open) renderEinkauf();
+}
+async function abgleich() {
+  if (!TEIL) return;
+  if (SYNC.laeuft) { SYNC.nochmal = true; return; }
+  SYNC.laeuft = true; zeigeStatus();
+  try {
+    const { kennung } = await schluessel(), adr = BRIEFKASTEN + '/v1/' + kennung;
+    const r = await fetch(adr + '?seit=' + (TEIL.version || 0), { cache: 'no-store' });
+    if (r.status === 200) await uebernimm(await r.json());
+    else if (r.status !== 204) throw new Error('holen ' + r.status);
+    for (let i = 0; TEIL.offen && i < 5; i++) {
+      const daten = await verschluesseln(geteilt(D));
+      const s = await fetch(adr + '?basis=' + (TEIL.version || 0), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ daten }) });
+      if (s.status === 200) { TEIL.version = (await s.json()).version; TEIL.offen = false; }
+      else if (s.status === 409) { const e = await s.json(); if (e.daten) await uebernimm(e); else TEIL.version = e.version; }
+      else throw new Error('senden ' + s.status);
+    }
+    TEIL.zuletzt = Date.now(); SYNC.fehler = false; speichereTeilen();
+  } catch (e) { SYNC.fehler = true; console.warn('Abgleich', e); }
+  SYNC.laeuft = false; zeigeStatus();
+  if (SYNC.nochmal) { SYNC.nochmal = false; abgleich(); }
+}
+setInterval(() => { if (TEIL && document.visibilityState === 'visible') abgleich(); }, 15000);
+window.addEventListener('online', abgleichBald);
+
+/* ----- Teilen-Fenster ----- */
+function ladeSkript(name) {
+  return new Promise((ok, nein) => {
+    if (document.querySelector('script[data-lib="' + name + '"]')) return ok();
+    const sc = document.createElement('script'); sc.src = name; sc.dataset.lib = name; sc.onload = ok; sc.onerror = nein; document.head.appendChild(sc);
+  });
+}
+function oeffneTeilen() { renderTeilen(); $('#dlgTeilen').showModal(); $('#dlgTeilen').scrollTop = 0; }
+$('#btnTeilen').onclick = oeffneTeilen;
+$('#dlgTeilen').addEventListener('close', stoppeScanner);
+function renderTeilen() {
+  const box = $('#tInhalt');
+  if (!TEIL) {
+    box.innerHTML = `<p>Teile Planung und Einkaufsliste mit anderen Geräten. Alle sehen und ändern dasselbe, auch beim Einkaufen.</p>
+      <p class="hinweis">Die Daten werden auf dem Gerät verschlüsselt. Der Schlüssel steckt nur im QR-Code. Der Server sieht nur unlesbaren Text.</p>
+      <button class="btn primaer" id="tAnlegen" style="width:100%">Gemeinsame Planung anlegen</button>
+      <p class="hinweis">Für das <b>erste</b> Gerät. Die bisherigen Einträge dieses Geräts werden übernommen.</p>
+      <hr class="trenn">
+      <div class="feldtitel">Einer gemeinsamen Planung beitreten</div>
+      <p class="hinweis">Auf dem anderen Gerät: 👥 → QR-Code zeigen lassen.</p>
+      <button class="btn" id="tScanStart" style="width:100%;margin-bottom:8px">📷 QR-Code scannen</button>
+      <div id="tScan"></div>
+      <div class="zeile"><input id="tCode" placeholder="oder Code eingeben" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="tBeitreten" style="flex:none">Beitreten</button></div>`;
+    $('#tAnlegen').onclick = anlegen;
+    $('#tScanStart').onclick = starteScanner;
+    $('#tBeitreten').onclick = () => beitreten($('#tCode').value);
   } else {
-    const ok = await kopiere(text);
-    toast(ok ? zeilen.length + ' Einträge kopiert' : 'Kopieren nicht möglich');
-    if (ok) setTimeout(fragMarkieren, 300);
+    box.innerHTML = `<p class="status" id="tStatus">${statusText()}</p>
+      <button class="btn" id="tJetzt" style="width:100%;margin-bottom:12px">⇅ Jetzt abgleichen</button>
+      <div class="feldtitel">Weiteres Gerät hinzufügen</div>
+      <p class="hinweis">Auf dem neuen Gerät Menüplanung öffnen → 👥 → „QR-Code scannen“.</p>
+      <div id="tCodeBox"><button class="btn" id="tZeigen" style="width:100%">QR-Code zeigen</button></div>
+      <hr class="trenn">
+      <button class="btn gefahr" id="tBeenden" style="width:100%">Teilen auf diesem Gerät beenden</button>
+      <p class="hinweis">Die Einträge bleiben auf diesem Gerät als eigene Kopie. Die anderen Geräte teilen weiter.</p>`;
+    $('#tJetzt').onclick = abgleich;
+    $('#tZeigen').onclick = zeigeCode;
+    $('#tBeenden').onclick = () => {
+      if (!confirm('Teilen auf diesem Gerät beenden? Neue Änderungen der anderen kommen dann hier nicht mehr an.')) return;
+      TEIL = null; speichereTeilen(); zeigeStatus(); renderTeilen(); toast('Teilen beendet');
+    };
   }
 }
-$('#btnEinkauf').onclick = oeffneEinkauf;
-$('#ekKurz').onclick = () => uebertrage('kurz');
-$('#ekTeilen').onclick = () => uebertrage('teilen');
-$('#ekKopieren').onclick = () => uebertrage('kopieren');
+async function zeigeCode() {
+  const code = await codeAusSchluessel(vonB64u(TEIL.k)), ziel = $('#tCodeBox');
+  try {
+    await ladeSkript('qrcode.js');
+    const qr = qrcode(0, 'M'); qr.addData('MNP1:' + code); qr.make();
+    ziel.innerHTML = '<div class="qr">' + qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true }) + '</div>';
+  } catch (e) { ziel.innerHTML = ''; }
+  ziel.insertAdjacentHTML('beforeend', '<p class="hinweis">Oder diesen Code eingeben:</p><div class="code">' + gruppiert(code) + '</div>'
+    + '<button class="btn klein" id="tKopieren">Code kopieren</button>'
+    + '<p class="hinweis">Den Code nur persönlich oder über einen verschlüsselten Messenger weitergeben. Wer ihn hat, kann alles lesen und ändern.</p>');
+  $('#tKopieren').onclick = async () => toast(await kopiere(gruppiert(code)) ? 'Code kopiert' : 'Bitte Code abschreiben');
+}
+async function anlegen() {
+  TEIL = { k: b64u(crypto.getRandomValues(new Uint8Array(32))), version: 0, offen: true, seit: Date.now() };
+  const jetzt = Date.now(); for (const k in datensaetze(D)) if (!D.zeit[k]) D.zeit[k] = jetzt;
+  ablegenLokal(); speichereTeilen(); zeigeStatus(); renderTeilen();
+  await abgleich();
+  zeigeCode();
+  toast(SYNC.fehler ? 'Angelegt – Senden wird wiederholt, sobald der Server erreichbar ist' : 'Gemeinsame Planung angelegt');
+}
+async function beitreten(text) {
+  stoppeScanner();
+  const k = await schluesselAusCode(text);
+  if (!k) { toast('Der Code ist nicht gültig – bitte prüfen'); return; }
+  const hatDaten = D.tage.length > 0 || D.liste.length > 0;
+  let behalten = true;
+  if (hatDaten) behalten = confirm('Auf diesem Gerät gibt es schon Einträge.\n\nOK = mit der gemeinsamen Planung zusammenführen\nAbbrechen = diese Einträge verwerfen');
+  if (!behalten) { const e = D.einst; D = leer(); D.einst = e; SNAP = datensaetze(D); ablegenLokal(); }
+  if (behalten && hatDaten) { const jetzt = Date.now(); for (const x in datensaetze(D)) if (!D.zeit[x]) D.zeit[x] = jetzt; ablegenLokal(); }
+  TEIL = { k: b64u(k), version: 0, offen: behalten && hatDaten, seit: Date.now() };
+  speichereTeilen(); zeigeStatus(); render(); renderTeilen();
+  await abgleich();
+  toast(SYNC.fehler ? 'Beigetreten – der Server ist gerade nicht erreichbar, Abgleich folgt' : 'Beigetreten – alle Geräte sehen jetzt dasselbe');
+}
+
+/* ----- QR-Scanner (Kamera im Browser, Bibliothek jsQR) ----- */
+let _scan = null;
+async function starteScanner() {
+  const ziel = $('#tScan');
+  try {
+    await ladeSkript('jsQR.js');
+    const strom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    ziel.innerHTML = '<video playsinline muted autoplay></video><button class="btn klein" id="tScanStop">Abbrechen</button>';
+    const v = ziel.querySelector('video'); v.srcObject = strom; await v.play();
+    $('#tScanStop').onclick = stoppeScanner;
+    const c = document.createElement('canvas'), ctx = c.getContext('2d', { willReadFrequently: true });
+    _scan = { strom, lauf: true };
+    const schritt = () => {
+      if (!_scan || !_scan.lauf) return;
+      if (v.videoWidth) {
+        const f = Math.min(1, 640 / v.videoWidth);
+        c.width = Math.round(v.videoWidth * f); c.height = Math.round(v.videoHeight * f);
+        ctx.drawImage(v, 0, 0, c.width, c.height);
+        const t = jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' });
+        if (t && /^MNP1:/i.test(t.data)) { beitreten(t.data); return; }
+      }
+      setTimeout(schritt, 200);
+    };
+    schritt();
+  } catch (e) { stoppeScanner(); toast('Kamera nicht verfügbar – bitte den Code eingeben'); }
+}
+function stoppeScanner() {
+  if (_scan) { _scan.lauf = false; try { _scan.strom.getTracks().forEach(t => t.stop()); } catch (e) {} _scan = null; }
+  const z = $('#tScan'); if (z) z.innerHTML = '';
+}
 
 /* ---------- Einstellungen ---------- */
 function renderEinst() {
   $('#esPersonen').innerHTML = D.personen.map(p => `<li><span>${esc(p.name)}</span><button data-del-p="${p.id}" aria-label="entfernen">✕</button></li>`).join('')
     || '<li class="leer">noch niemand eingetragen</li>';
   $('#esArten').innerHTML = D.arten.map((a, i) => `<li><span>${esc(a)}</span><button data-up-a="${i}"${i ? '' : ' disabled'} aria-label="nach oben">↑</button><button data-del-a="${i}" aria-label="entfernen">✕</button></li>`).join('');
-  $('#esKurz').value = D.einst.kurzbefehl;
   $('#esFormat').value = D.einst.format;
   const gs = Object.entries(D.gerichte).sort((a, b) => a[1].name.localeCompare(b[1].name, 'de'));
   $('#esGerAnz').textContent = gs.length;
@@ -910,7 +1296,6 @@ $('#dlgEinst').addEventListener('click', e => {
   } else return;
   speichern(); renderEinst(); render();
 });
-$('#esKurz').addEventListener('change', () => { D.einst.kurzbefehl = $('#esKurz').value.trim() || 'Zur Einkaufsliste'; speichern(); });
 $('#esFormat').addEventListener('change', () => { D.einst.format = $('#esFormat').value; speichern(); });
 $('#esExport').onclick = async () => {
   const name = 'menuplanung-' + heute() + '.json';
@@ -928,8 +1313,8 @@ $('#dateiImport').onchange = async e => {
   try {
     const x = JSON.parse(await f.text());
     if (!x || !x.v || !Array.isArray(x.tage)) throw new Error();
-    if (!confirm('Die aktuelle Planung durch die Datei ersetzen?')) return;
-    D = normalisiere(x); speichern(); renderEinst(); render(); toast('Planung geladen');
+    if (!confirm('Die aktuelle Planung durch die Datei ersetzen?' + (TEIL ? '\n\nAchtung: Die Planung ist geteilt – das gilt dann für alle Geräte.' : ''))) return;
+    const n = normalisiere(x); n.einst = D.einst; n.zeit = D.zeit; n.weg = D.weg; D = n; speichern(); renderListe(); renderEinst(); render(); toast('Planung geladen');
   } catch (_) { toast('Die Datei ist keine Menüplanung'); }
 };
 $('#esAlt').onclick = () => {
@@ -939,8 +1324,8 @@ $('#esAlt').onclick = () => {
   D.tage = D.tage.filter(t => t.datum >= h); speichern(); render(); toast(n + ' Tage gelöscht');
 };
 $('#esAlles').onclick = () => {
-  if (!confirm('Wirklich alles löschen (Tage, Personen, Gerichte-Sammlung, Einstellungen)?')) return;
-  D = leer(); speichern(); renderEinst(); render();
+  if (!confirm('Wirklich alles löschen (Tage, Personen, Gerichte-Sammlung, Einkaufsliste)?' + (TEIL ? '\n\nAchtung: Die Planung ist geteilt – es wird auch auf allen anderen Geräten gelöscht.' : ''))) return;
+  const e = D.einst, z = D.zeit, w = D.weg; D = leer(); D.einst = e; D.zeit = z; D.weg = w; speichern(); renderEinst(); render(); renderListe();
 };
 
 /* ---------- Hilfe ---------- */
@@ -975,9 +1360,9 @@ let toastZeit;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('an'); clearTimeout(toastZeit); toastZeit = setTimeout(() => el.classList.remove('an'), 2600); }
 
 // Mitternacht oder Rückkehr in die App: „heute“ neu bestimmen
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); abgleich(); } });
 
-render();
+render(); zeigeAnzahl(); zeigeStatus(); abgleich();
 
 /* ---------- Offline und Updates ---------- */
 if ('serviceWorker' in navigator) {
