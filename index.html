@@ -162,13 +162,16 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ekliste li.aus .txt{text-decoration:line-through;color:var(--grau)}
 .ektage{display:flex;flex-wrap:wrap;gap:6px}
 .ektage .chip small{opacity:.8}
-.listtabs{position:sticky;top:var(--kopfh,56px);z-index:1;background:var(--karte);display:flex;gap:6px;overflow-x:auto;padding:8px 14px;border-bottom:1px solid var(--linie);-webkit-overflow-scrolling:touch}
+.listtabs{position:sticky;top:var(--kopfh,56px);z-index:1;background:var(--karte);display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--linie)}
+.tabsrolle{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabsrolle::-webkit-scrollbar{display:none}
+.teilenbtn{flex:none;width:42px;height:38px;border:1px solid var(--linie);background:var(--hg);border-radius:10px;color:var(--gruen);display:flex;align-items:center;justify-content:center}
+@media (prefers-color-scheme:dark){.teilenbtn{color:#8fd1ad}}
 .listtabs .chip{white-space:nowrap;flex:none}
 #seiteListe{max-width:760px;margin:0 auto;min-height:calc(100vh - var(--kopfh,56px));display:flex;flex-direction:column}
 #seiteListe[hidden]{display:none}
 #seiteListe .listtabs{padding-left:calc(14px + var(--sal));padding-right:calc(14px + var(--sar))}
-.seiteninhalt{flex:1;padding:12px calc(14px + var(--sar)) 16px calc(14px + var(--sal))}
-.seitenfuss{position:sticky;bottom:0;display:flex;gap:8px;padding:10px calc(14px + var(--sar)) calc(10px + var(--sab)) calc(14px + var(--sal));background:var(--karte);border-top:1px solid var(--linie)}
+.seiteninhalt{flex:1;padding:12px calc(14px + var(--sar)) calc(24px + var(--sab)) calc(14px + var(--sal))}
 #btnListe.aufPlan{background:rgba(255,255,255,.28)}
 .listtabs .chip small{opacity:.8;margin-left:3px}
 .ekliste .liknopf{flex:none;border:0;background:none;color:var(--grau);font-size:1.05rem;width:36px;height:38px}
@@ -255,7 +258,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <!-- Gemeinsame Einkaufslisten -->
 <section id="seiteListe" hidden>
-  <div class="listtabs" id="liTabs"></div>
+  <div class="listtabs"><div class="tabsrolle" id="liTabs"></div><button class="teilenbtn" id="liText" aria-label="Liste teilen" title="Offene Artikel teilen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16"/><path d="M12 3v12"/><path d="M8.5 6.5 12 3l3.5 3.5"/></svg></button></div>
   <div class="seiteninhalt">
     <details id="liPlanBox"><summary>Aus dem Plan: <span id="liPlanInfo"></span></summary>
       <p class="hinweis" style="margin-top:0">Tage antippen, deren Zutaten eingekauft werden sollen. Sie erscheinen in „Supermarkt“ (zusammengezählt, jede Zutat nur einmal) und lassen sich von dort in andere Listen verschieben.</p>
@@ -264,10 +267,6 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
     <div class="zrow" style="margin:10px 0 6px"><input id="liNeu" class="zwas" placeholder="Was" autocomplete="off" enterkeyhint="done"><input id="liMenge" class="zmenge" inputmode="decimal" placeholder="Menge" enterkeyhint="done"><select id="liEinh" class="zeinh"></select><button class="btn" id="liAdd" style="flex:none;padding:8px 12px" aria-label="Hinzufügen">＋</button></div>
     <ul class="ekliste dick" id="liOffen"></ul>
     <div id="liErledigtBox"><button class="btn klein" id="liAufraeumen" style="margin-top:12px">Aufräumen (Gekauftes und Vorhandenes entfernen)</button></div>
-  </div>
-  <div class="seitenfuss">
-    <button class="btn" id="liListeMenu">⋯ Liste</button>
-    <button class="btn rechts" id="liText">Als Text …</button>
   </div>
 </section>
 
@@ -355,7 +354,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <h3>Einkaufslisten</h3>
       <ul>
         <li><b>🛒</b> oben wechselt auf die Seite <b>Einkauf</b> mit den Einkaufslisten; die Zahl zeigt alle offenen Artikel. <b>📅 Plan</b> führt zurück. Die App öffnet sich mit der Seite, die zuletzt offen war.</li>
-        <li>Oben stehen die Listen: <b>Supermarkt</b>, Markt, Drogerie, Apotheke … Mit <b>＋</b> legst du weitere an, über <b>⋯ Liste</b> lassen sie sich umbenennen oder löschen (außer Supermarkt).</li>
+        <li>Oben stehen die Listen: <b>Supermarkt</b>, Markt, Drogerie, Apotheke … Mit <b>＋</b> legst du weitere an. Die gewählte Liste <b>nochmal antippen</b> = umbenennen oder löschen (außer Supermarkt).</li>
         <li><b>Aus dem Plan:</b> Tage antippen (🛒), deren Zutaten gekauft werden sollen. Die Zutaten erscheinen automatisch in „Supermarkt“, zusammengezählt und <b>jede nur einmal</b> (Markierung <span class="planmarke">Plan</span>). Ändert sich eine Mahlzeit, ändert sich die Menge mit. Tage lassen sich auch über ⋯ am Tag markieren.</li>
         <li><b>Nur in die Zukunft:</b> Es zählen heute und die kommenden Tage. Vergangene Tage fallen automatisch heraus und stehen unter „Aus dem Plan“ ausgegraut; wer sie antippt, kauft ihre Zutaten doch noch ein.</li>
         <li>Wird ein Tag oder eine Mahlzeit gelöscht, verschwinden die Zutaten auf allen Geräten aus der Liste.</li>
@@ -364,7 +363,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li>Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
         <li><b>⋯</b> am Artikel: in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen (nur eigene Artikel).</li>
         <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste.</li>
-        <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste. „Als Text …“ gibt die offenen Artikel weiter.</li>
+        <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste. Das <b>Teilen-Symbol</b> oben rechts gibt die offenen Artikel der Liste weiter (z. B. per WhatsApp).</li>
       </ul>
       <h3>Mit anderen teilen (👥)</h3>
       <ol>
@@ -411,7 +410,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.5.3';
+const VERSION = '0.5.4';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -1161,6 +1160,7 @@ $('#seiteListe').addEventListener('click', e => {
   const menue = e.target.closest('[data-limenu]'), vorh = e.target.closest('[data-livorh]');
   if (tab) {
     if (tab.dataset.tab === '+') { neueListe(); return; }
+    if (tab.dataset.tab === aktListe()) { listenMenue(); return; }     // gewählte Liste nochmal antippen = umbenennen/löschen
     D.einst.aktListe = tab.dataset.tab; ablegenLokal(); renderListe();
   } else if (tag) {
     const t = tagVon(tag.dataset.tag); if (zaehltEinkauf(t)) t.einkauf = false; else schalteEinkauf(t); speichern(); render(); renderListe();
@@ -1179,7 +1179,7 @@ function neueListe() {
   if (D.listen.some(l => l.name.toLowerCase() === n.toLowerCase())) { toast('Diese Liste gibt es schon'); return; }
   const l = { id: uid(), name: n, nr: Date.now() }; D.listen.push(l); D.einst.aktListe = l.id; speichern(); renderListe();
 }
-$('#liListeMenu').onclick = () => {
+function listenMenue() {
   const l = D.listen.find(x => x.id === aktListe());
   const punkte = [{ text: '＋ Neue Liste', fn: neueListe }];
   if (l.id !== 'supermarkt') {
@@ -1190,8 +1190,9 @@ $('#liListeMenu').onclick = () => {
       Object.values(D.planStatus).forEach(st => { if (st.liste === l.id) st.liste = 'supermarkt'; });
       D.listen = D.listen.filter(x => x !== l); D.einst.aktListe = 'supermarkt'; speichern(); renderListe(); } });
   }
+  if (l.id === 'supermarkt') punkte.push({ text: '„Supermarkt“ ist fest und lässt sich nicht umbenennen oder löschen.', fn: () => {} });
   aktionen('Liste „' + l.name + '“', punkte);
-};
+}
 function liHinzu() {
   const name = $('#liNeu').value.trim(); if (!name) { $('#liNeu').focus(); return; }
   const t = $('#liMenge').value.trim(), m = t ? parseZahl(t) : null;
@@ -1216,8 +1217,9 @@ $('#liText').onclick = async () => {
   const zeilen = alleArtikel().filter(i => i.liste === aktListe() && istOffen(i)).sort(nachName).map(zeileText);
   if (!zeilen.length) { toast('Keine offenen Artikel'); return; }
   const text = zeilen.join('\n');
-  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  toast(await kopiere(text) ? zeilen.length + ' Artikel kopiert' : 'Kopieren nicht möglich');
+  const titel = (D.listen.find(l => l.id === aktListe()) || {}).name || 'Einkaufsliste';
+  if (navigator.share) { try { await navigator.share({ title: titel, text: titel + ':\n' + text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  toast(await kopiere(titel + ':\n' + text) ? zeilen.length + ' Artikel kopiert' : 'Kopieren nicht möglich');
 };
 
 /* ---------- Teilen: verschlüsselter Abgleich über den Briefkasten ----------
