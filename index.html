@@ -172,6 +172,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #btnListe.aufPlan{background:rgba(255,255,255,.28)}
 .listtabs .chip small{opacity:.8;margin-left:3px}
 .ekliste .liknopf{flex:none;border:0;background:none;color:var(--grau);font-size:1.05rem;width:36px;height:38px}
+.chip.alt{opacity:.45;border-style:dashed}
+.chip.alt.an{opacity:.8}
 .planmarke{font-size:.7rem;color:var(--gruen);border:1px solid var(--gruen);border-radius:6px;padding:0 4px;margin-left:6px;vertical-align:2px}
 details{margin-bottom:10px}
 summary{cursor:pointer;font-weight:600;padding:6px 0}
@@ -338,7 +340,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <ul>
         <li><b>+ Mahlzeit</b> am Tag: Mahlzeit antippen (Frühstück, Mittagessen …) oder frei eintragen (z. B. „Brunch“, „Grillabend“), das wird der Titel der Mahlzeit; wahlweise eine Uhrzeit, Personen wählen, Gericht und Zutaten schreiben. Mit <b>+ weiteres Gericht</b> lassen sich mehrere Gerichte eintragen (z. B. Suppe, Hauptgang, Nachtisch), jedes mit eigenen Zutaten.</li>
         <li><b>Personen:</b> Die Personen aus ⚙︎ an- oder abtippen, dazu Gäste mit + und −.</li>
-        <li><b>Zutaten:</b> je Zeile <b>was</b>, <b>wie viel</b> und die <b>Einheit</b> (–, Stk, g, kg, l, ml). Menge und Einheit dürfen leer bleiben. Weitere Zeilen mit <b>+ Zutat</b> oder der Return-/Weiter-Taste (springt von „Was“ zu „Menge“ und dann in die nächste Zeile). ✕ löscht eine Zeile.</li>
+        <li><b>Zutaten:</b> je Zeile <b>was</b>, <b>wie viel</b> und die <b>Einheit</b> (–, Stk, g, kg, l, ml, Fl). Menge und Einheit dürfen leer bleiben. Einheit <b>Fl</b> = Flasche (z. B. Wein). Weitere Zeilen mit <b>+ Zutat</b> oder der Return-/Weiter-Taste (springt von „Was“ zu „Menge“ und dann in die nächste Zeile). ✕ löscht eine Zeile.</li>
         <li>Ändert sich die Personenzahl, bietet die App an, die Mengen <b>umzurechnen</b>.</li>
         <li><b>Getränke</b> stehen rechts neben dem Essen. Sie werden wie Zutaten eingetragen (was, wie viel, Einheit), bei geänderter Personenzahl mit umgerechnet und kommen mit auf die Einkaufsliste.</li>
         <li><b>Reihenfolge:</b> Mahlzeit am Griff <b>⠿</b> (rechts oben) festhalten und nach oben oder unten ziehen. Danach gilt an diesem Tag deine Reihenfolge; neue Mahlzeiten werden nach Uhrzeit dazwischen einsortiert. Zurück zur Sortierung nach Uhrzeit: ⋯ am Tag.</li>
@@ -355,6 +357,8 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li><b>🛒</b> oben wechselt auf die Seite <b>Einkauf</b> mit den Einkaufslisten; die Zahl zeigt alle offenen Artikel. <b>📅 Plan</b> führt zurück. Die App öffnet sich mit der Seite, die zuletzt offen war.</li>
         <li>Oben stehen die Listen: <b>Supermarkt</b>, Markt, Drogerie, Apotheke … Mit <b>＋</b> legst du weitere an, über <b>⋯ Liste</b> lassen sie sich umbenennen oder löschen (außer Supermarkt).</li>
         <li><b>Aus dem Plan:</b> Tage antippen (🛒), deren Zutaten gekauft werden sollen. Die Zutaten erscheinen automatisch in „Supermarkt“, zusammengezählt und <b>jede nur einmal</b> (Markierung <span class="planmarke">Plan</span>). Ändert sich eine Mahlzeit, ändert sich die Menge mit. Tage lassen sich auch über ⋯ am Tag markieren.</li>
+        <li><b>Nur in die Zukunft:</b> Es zählen heute und die kommenden Tage. Vergangene Tage fallen automatisch heraus und stehen unter „Aus dem Plan“ ausgegraut; wer sie antippt, kauft ihre Zutaten doch noch ein.</li>
+        <li>Wird ein Tag oder eine Mahlzeit gelöscht, verschwinden die Zutaten auf allen Geräten aus der Liste.</li>
         <li><b>Links abhaken</b> = gekauft: der Artikel wird durchgestrichen und bleibt stehen.</li>
         <li><b>🏠 rechts</b> = schon vorhanden, muss nicht gekauft werden: der Artikel wird kursiv und grau. Nochmal antippen hebt es auf.</li>
         <li>Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
@@ -407,7 +411,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.5.1';
+const VERSION = '0.5.2';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -431,7 +435,7 @@ function supermarktSichern(d) { if (!d.listen.some(l => l.id === 'supermarkt')) 
 function normalisiere(x) {
   const d = Object.assign(leer(), x);
   d.einst = Object.assign(leer().einst, x.einst || {});
-  d.tage = (d.tage || []).map(t => ({ id: t.id || uid(), datum: t.datum, einkauf: !!t.einkauf, manuell: !!t.manuell,
+  d.tage = (d.tage || []).map(t => ({ id: t.id || uid(), datum: t.datum, einkauf: t.einkauf === 'immer' ? 'immer' : !!t.einkauf, manuell: !!t.manuell,
     mahlzeiten: (t.mahlzeiten || []).map(m => {
       const n = Object.assign({ id: uid(), art: '', zeit: '', personen: [], gaeste: 0, getraenke: [], notiz: '' }, m);
       if (!Array.isArray(n.gerichte)) n.gerichte = (m.gericht || m.zutaten) ? [{ name: m.gericht || '', zutaten: m.zutaten || '' }] : [];
@@ -469,7 +473,7 @@ function speichern() {
 function datensaetze(d) {
   const r = {};
   d.tage.forEach(t => {
-    r['d:' + t.id] = JSON.stringify({ id: t.id, datum: t.datum, einkauf: !!t.einkauf, manuell: !!t.manuell,
+    r['d:' + t.id] = JSON.stringify({ id: t.id, datum: t.datum, einkauf: t.einkauf === 'immer' ? 'immer' : !!t.einkauf, manuell: !!t.manuell,
       ordnung: t.manuell ? t.mahlzeiten.map(m => m.id) : null });
     t.mahlzeiten.forEach(m => { r['m:' + m.id] = JSON.stringify(Object.assign({}, m, { tag: t.id })); });
   });
@@ -516,7 +520,15 @@ function zusammenfuehren(a, b) {
     else if (k.startsWith('l:')) d.liste.push(rec[k]);
     else if (k.startsWith('n:')) d.listen.push(rec[k]);
     else if (k.startsWith('a:')) d.planStatus[k.slice(2)] = rec[k];
-    else if (k.startsWith('d:')) { const t = rec[k]; tage[t.id] = { id: t.id, datum: t.datum, einkauf: !!t.einkauf, manuell: t.manuell, ordnung: t.ordnung, mahlzeiten: [] }; }
+    else if (k.startsWith('d:')) { const t = rec[k]; tage[t.id] = { id: t.id, datum: t.datum, einkauf: t.einkauf === 'immer' ? 'immer' : !!t.einkauf, manuell: t.manuell, ordnung: t.ordnung, mahlzeiten: [] }; }
+  }
+  for (const k in rec) if (k.startsWith('m:')) {          // Tag gelöscht, aber danach noch eine Mahlzeit eingetragen → Tag behalten
+    const dk = 'd:' + rec[k].tag;
+    if (!rec[dk] && weg[dk] !== undefined && zeit[k] > weg[dk]) {
+      const w = ra[dk] || rb[dk];
+      if (w) { const t = JSON.parse(w); rec[dk] = t; zeit[dk] = zeit[k]; delete weg[dk];
+        tage[t.id] = { id: t.id, datum: t.datum, einkauf: t.einkauf === 'immer' ? 'immer' : !!t.einkauf, manuell: t.manuell, ordnung: t.ordnung, mahlzeiten: [] }; }
+    }
   }
   for (const k in rec) if (k.startsWith('m:')) {
     const m = rec[k], t = tage[m.tag]; delete m.tag;
@@ -578,12 +590,12 @@ const EINHEITEN = { g:['g','gr','gramm'], kg:['kg'], mg:['mg'], ml:['ml'], cl:['
   EL:['el','essl','essl.','esslöffel'], TL:['tl','teel','teel.','teelöffel'], Msp:['msp','msp.'], Prise:['prise','prisen'],
   Stk:['stk','stk.','stück'], Bund:['bund'], Dose:['dose','dosen'], 'Pck.':['pck','pck.','pk','pkg','packung','packungen','päckchen'],
   Becher:['becher'], Zehe:['zehe','zehen'], Scheibe:['scheibe','scheiben'], Tasse:['tasse','tassen'], Glas:['glas','gläser'],
-  Flasche:['flasche','flaschen'], Kopf:['kopf','köpfe'], Beutel:['beutel'], Handvoll:['handvoll'], Zweig:['zweig','zweige'],
+  Fl:['fl','fl.','flasche','flaschen','fla','fla.'], Kopf:['kopf','köpfe'], Beutel:['beutel'], Handvoll:['handvoll'], Zweig:['zweig','zweige'],
   Würfel:['würfel'], Tüte:['tüte','tüten'], Netz:['netz'], Kasten:['kasten','kästen','kiste','kisten'], Tetrapak:['tetrapak','tetrapack'], Kugel:['kugel','kugeln'] };
 const EINH = {}; for (const [k, v] of Object.entries(EINHEITEN)) v.forEach(x => EINH[x] = k);
 const MEHRZAHL = { Flasche:'Flaschen', Dose:'Dosen', Zehe:'Zehen', Scheibe:'Scheiben', Tasse:'Tassen', Kugel:'Kugeln', Tüte:'Tüten', Glas:'Gläser', Kopf:'Köpfe', Zweig:'Zweige', Prise:'Prisen', Kasten:'Kästen', Packung:'Packungen' };
 const BASIS = { kg:['g',1000], mg:['g',0.001], l:['ml',1000], cl:['ml',10], dl:['ml',100] };
-const EINHEITEN_WAHL = ['', 'Stk', 'g', 'kg', 'l', 'ml'];
+const EINHEITEN_WAHL = ['', 'Stk', 'g', 'kg', 'l', 'ml', 'Fl'];
 // alte Textzeile → {name, menge, einheit} mit erlaubter Einheit (sonst wandert die Einheit in den Namen, z. B. „Dose Tomaten“)
 function zutatAus(p) {
   let { menge, einheit, name } = p;
@@ -592,13 +604,18 @@ function zutatAus(p) {
   if (einheit && !EINHEITEN_WAHL.includes(einheit)) { name = (menge != null && menge > 1 && MEHRZAHL[einheit] ? MEHRZAHL[einheit] : einheit) + ' ' + name; einheit = ''; }
   return { name, menge, einheit };
 }
+function flascheErkennen(z) {        // „Flaschen Rotwein“ (ohne Einheit) → Rotwein, Einheit Fl
+  const m = !z.einheit && z.menge != null && /^(flaschen?|fl\.?)\s+(.+)$/i.exec(z.name);
+  return m ? Object.assign({}, z, { name: m[2], einheit: 'Fl' }) : z;
+}
 function zutatenListe(x) {
   if (Array.isArray(x)) return x.filter(z => z && String(z.name || '').trim()).map(z => {
+    z = flascheErkennen(Object.assign({}, z, { name: String(z.name).trim() }));
     const m = z.menge == null || z.menge === '' ? null : Number(z.menge);
     return EINHEITEN_WAHL.includes(z.einheit || '') ? { name: String(z.name).trim(), menge: isNaN(m) ? null : m, einheit: z.einheit || '' }
       : zutatAus({ name: String(z.name).trim(), menge: isNaN(m) ? null : m, einheit: z.einheit });
   });
-  return String(x || '').split('\n').map(parseZeile).filter(p => p && p.name).map(zutatAus);
+  return String(x || '').split('\n').map(parseZeile).filter(p => p && p.name).map(zutatAus).map(flascheErkennen);
 }
 const BRUCH = { '½':.5, '¼':.25, '¾':.75, '⅓':1/3, '⅔':2/3, '⅛':.125 };
 
@@ -708,7 +725,7 @@ function tagHtml(t) {
     <div class="tagkopf">
       <label class="datum"><span>${esc(datumText(t.datum, true))}</span>${t.datum === h ? '<em>heute</em>' : ''}
         <input type="date" value="${t.datum}" data-aktion="datum" aria-label="Datum ändern"></label>
-      ${t.einkauf ? '<span class="badge" title="Zutaten stehen auf der Einkaufsliste">🛒</span>' : ''}
+      ${zaehltEinkauf(t) ? '<span class="badge" title="Zutaten stehen auf der Einkaufsliste">🛒</span>' : ''}
       <button class="tagmenu" data-aktion="tagmenu" aria-label="Tag-Menü">⋯</button>
     </div>
     ${ms.map(mzHtml).join('')}
@@ -801,11 +818,11 @@ function tagMenu(t) {
           mahlzeiten: t.mahlzeiten.map(m => Object.assign({}, m, { id: uid(), personen: [...m.personen], gerichte: m.gerichte.map(g => ({ ...g })) })) };
         D.tage.push(k); speichern(); render(); toast('Kopiert nach ' + datumText(k.datum, true)); } },
     ...(t.manuell ? [{ text: 'Reihenfolge wieder nach Uhrzeit', fn: () => { t.manuell = false; speichern(); render(); } }] : []),
-    t.einkauf
+    zaehltEinkauf(t)
       ? { text: '🛒 Nicht mehr für den Einkauf', fn: () => { t.einkauf = false; speichern(); render(); renderListe(); } }
-      : { text: '🛒 Für den Einkauf markieren', fn: () => { t.einkauf = true; speichern(); render(); renderListe(); } },
+      : { text: '🛒 Für den Einkauf markieren', fn: () => { schalteEinkauf(t); speichern(); render(); renderListe(); } },
     { text: 'Tag löschen', gefahr: true, fn: () => {
-        if (!t.mahlzeiten.length || confirm('Tag mit ' + t.mahlzeiten.length + ' Mahlzeit(en) löschen?')) {
+        if (!t.mahlzeiten.length || confirm('Tag mit ' + t.mahlzeiten.length + ' Mahlzeit(en) löschen?' + (zaehltEinkauf(t) ? '\n\nDer Tag ist für den Einkauf markiert – seine Zutaten verschwinden auf allen Geräten aus der Einkaufsliste.' : ''))) {
           D.tage = D.tage.filter(x => x !== t); speichern(); render(); } } }
   ]);
 }
@@ -1005,7 +1022,7 @@ $('#mzSpeichern').onclick = () => {
   renderListe();
 };
 $('#mzLoeschen').onclick = () => {
-  if (!confirm('Diese Mahlzeit löschen?')) return;
+  if (!confirm('Diese Mahlzeit löschen?' + (zaehltEinkauf(tagVon(MZ.tagId)) ? '\n\nIhre Zutaten verschwinden auch aus der Einkaufsliste.' : ''))) return;
   const t = tagVon(MZ.tagId); t.mahlzeiten = t.mahlzeiten.filter(x => x.id !== MZ.id);
   speichern(); render(); renderListe(); $('#dlgMahlzeit').close();
 };
@@ -1027,9 +1044,12 @@ function basisEinheit(menge, einheit) {
   if (menge != null && BASIS[einheit]) return [menge * BASIS[einheit][1], BASIS[einheit][0]];
   return [menge, einheit];
 }
+// Ein Tag zählt für den Einkauf, wenn er markiert ist und heute oder später liegt – vergangene nur, wenn bewusst gewählt ('immer')
+function schalteEinkauf(t) { t.einkauf = t.datum < heute() ? 'immer' : true; }
+const zaehltEinkauf = t => !!t.einkauf && (t.datum >= heute() || t.einkauf === 'immer');
 const listeDa = id => D.listen.some(l => l.id === id) ? id : 'supermarkt';
 function planArtikel() {
-  const ids = new Set(D.tage.filter(t => t.einkauf).map(t => t.id));
+  const ids = new Set(D.tage.filter(zaehltEinkauf).map(t => t.id));
   return sammle(ids).map(i => {
     const st = D.planStatus[i.key] || {}, g = st.gekauft || {}, v = st.vorhanden || {};
     let offen = i.menge == null ? null : 0, gedeckt = true, gekauft = false, da = false;
@@ -1100,10 +1120,11 @@ function renderListe() {
     return `<button class="chip${l.id === akt ? ' an' : ''}" data-tab="${esc(l.id)}">${esc(l.name)}${n ? `<small>${n}</small>` : ''}</button>`; }).join('')
     + '<button class="chip" data-tab="+" aria-label="Neue Liste">＋</button>';
   const h = heute();
-  const tage = D.tage.filter(t => t.mahlzeiten.length && (t.datum >= h || t.einkauf));
-  const markiert = D.tage.filter(t => t.einkauf);
+  const grenze = (() => { const d = ausIso(h); d.setDate(d.getDate() - 7); return iso(d); })();
+  const tage = D.tage.filter(t => t.mahlzeiten.length && (t.datum >= grenze || zaehltEinkauf(t)));
+  const markiert = D.tage.filter(zaehltEinkauf);
   $('#liPlanInfo').textContent = markiert.length ? markiert.map(t => datumText(t.datum, false).split(',')[0] + ' ' + ausIso(t.datum).getDate() + '.').join(', ') : 'keine Tage gewählt';
-  $('#liTage').innerHTML = tage.length ? tage.map(t => `<button type="button" class="chip${t.einkauf ? ' an' : ''}" data-tag="${t.id}">${t.einkauf ? '🛒 ' : ''}${esc(datumText(t.datum, false))}</button>`).join('')
+  $('#liTage').innerHTML = tage.length ? tage.map(t => `<button type="button" class="chip${zaehltEinkauf(t) ? ' an' : ''}${t.datum < h ? ' alt' : ''}" data-tag="${t.id}" title="${t.datum < h ? 'Vergangener Tag – nur bei Bedarf antippen' : ''}">${zaehltEinkauf(t) ? '🛒 ' : ''}${esc(datumText(t.datum, false))}</button>`).join('')
     : '<span class="hinweis">Noch keine Tage mit Mahlzeiten.</span>';
   const hier = alle.filter(i => i.liste === akt && (istOffen(i) || !i.aus)).sort(nachName);   // Gekauftes und Vorhandenes bleibt stehen
   $('#liOffen').innerHTML = hier.length ? hier.map(liHtml).join('')
@@ -1111,7 +1132,7 @@ function renderListe() {
   $('#liErledigtBox').hidden = !hier.some(i => !istOffen(i));
 }
 function oeffneListe() {
-  $('#liPlanBox').open = !D.tage.some(t => t.einkauf);
+  $('#liPlanBox').open = !D.tage.some(zaehltEinkauf);
   zeigeSeite('liste'); abgleich();
 }
 // Zwei Seiten: Plan und Einkauf. Die zuletzt offene Seite merkt sich das Gerät.
@@ -1140,7 +1161,7 @@ $('#seiteListe').addEventListener('click', e => {
     if (tab.dataset.tab === '+') { neueListe(); return; }
     D.einst.aktListe = tab.dataset.tab; ablegenLokal(); renderListe();
   } else if (tag) {
-    const t = tagVon(tag.dataset.tag); t.einkauf = !t.einkauf; speichern(); render(); renderListe();
+    const t = tagVon(tag.dataset.tag); if (zaehltEinkauf(t)) t.einkauf = false; else schalteEinkauf(t); speichern(); render(); renderListe();
   } else if (vorh) {
     schalteVorhanden(vorh.dataset.livorh); speichern(); renderListe();
   } else if (menue) {
