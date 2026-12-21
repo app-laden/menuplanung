@@ -360,6 +360,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li>Wird ein Tag oder eine Mahlzeit gelöscht, verschwinden die Zutaten auf allen Geräten aus der Liste.</li>
         <li><b>Links abhaken</b> = gekauft: der Artikel wird durchgestrichen und wandert nach ganz unten. So stehen oben immer die Artikel, die noch fehlen.</li>
         <li><b>🏠 rechts</b> = schon vorhanden, muss nicht gekauft werden: der Artikel wird kursiv und grau. Er rutscht unter die offenen Artikel. Nochmal antippen hebt es auf.</li>
+        <li>Ähnliche Schreibweisen werden zusammengezählt: Zwiebel/Zwiebeln, Tomate/Tomaten, Ei/Eier, „Tomaten Dose“/„Tomatendosen“/„Dose Tomaten“, groß/klein. „Stk“ und ohne Einheit zählen zusammen.</li>
         <li>Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
         <li><b>⋯</b> am Artikel: in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen (nur eigene Artikel).</li>
         <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste.</li>
@@ -410,7 +411,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.5.4';
+const VERSION = '0.6.0';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -447,7 +448,7 @@ function normalisiere(x) {
   d.gerichte = Object.fromEntries(Object.entries(d.gerichte || {}).map(([k, g]) => [k, Object.assign({}, g, { zutaten: zutatenListe(g.zutaten) })]));
   d.listen = Array.isArray(x.listen) ? x.listen.map(l => ({ ...l })) : STANDARD_LISTEN.map(l => ({ ...l }));
   supermarktSichern(d);
-  d.planStatus = Object.assign({}, x.planStatus);
+  d.planStatus = planStatusUmschluesseln(Object.assign({}, x.planStatus));
   d.zeit = Object.assign({}, x.zeit); d.weg = Object.assign({}, x.weg);
   delete d.einst.kurzbefehl;
   return d;
@@ -603,6 +604,38 @@ function zutatAus(p) {
   if (einheit && !EINHEITEN_WAHL.includes(einheit)) { name = (menge != null && menge > 1 && MEHRZAHL[einheit] ? MEHRZAHL[einheit] : einheit) + ' ' + name; einheit = ''; }
   return { name, menge, einheit };
 }
+/* Namensvergleich: ähnliche Schreibweisen gelten als dieselbe Zutat
+   (Zwiebel/Zwiebeln, Tomate/Tomaten, Ei/Eier, Apfel/Äpfel, „Tomaten Dose“ = „Tomatendosen“ = „Dose Tomaten“). */
+const BEHAELTER = ['dose', 'dosen', 'glas', 'gläser', 'packung', 'packungen', 'päckchen', 'becher', 'flasche', 'flaschen', 'tüte', 'tüten', 'beutel', 'netz', 'bund', 'kopf', 'köpfe', 'stück', 'scheibe', 'scheiben'];
+const SONDERFORM = { eier: 'ei', kräuter: 'kraut', nüsse: 'nuss', toasts: 'toast' };
+function vergleichsName(name) {
+  let w = String(name || '').toLowerCase().replace(/[-_.,]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if (w.length === 2 && BEHAELTER.includes(w[0]) && !BEHAELTER.includes(w[1])) w = [w[1], w[0]];   // „Dose Tomaten“ → „Tomaten Dose“
+  w = w.map(x => SONDERFORM[x] || x);
+  let s = w.join('');
+  s = s.replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss');
+  if (s.length > 4 && /en$/.test(s)) s = s.slice(0, -1);              // Tomaten → Tomate, Dosen → Dose
+  if (s.length > 4 && /(el|er)n$/.test(s)) s = s.slice(0, -1);        // Zwiebeln → Zwiebel, Kartoffeln → Kartoffel
+  if (s.length > 3 && /e$/.test(s)) s = s.slice(0, -1);               // Tomate → Tomat, Dose → Dos
+  if (s.length > 3 && /[^s]s$/.test(s)) s = s.slice(0, -1);           // Joghurts → Joghurt
+  return s;
+}
+// Einheit für den Vergleich: „Stk“ und ohne Einheit (bei Mengenangabe) zählen zusammen
+const vergleichsEinheit = (menge, e) => menge == null ? '-' : (e === '' ? 'Stk' : e);
+// Merker der Plan-Zutaten auf den Vergleichsnamen umstellen (ab 0.6.0); trifft Altes zusammen, wird es vereint
+function planStatusUmschluesseln(ps) {
+  const neu = {};
+  for (const [k, st] of Object.entries(ps)) {
+    const i = k.lastIndexOf('|'), n = i < 0 ? k : k.slice(0, i), u = i < 0 ? '-' : k.slice(i + 1);
+    const nk = vergleichsName(n) + '|' + (u === '-' ? '-' : (u === '' ? 'Stk' : u));
+    const a = neu[nk];
+    if (!a) { neu[nk] = st; continue; }
+    const max = (x, y) => { const r = Object.assign({}, x); for (const m in y) r[m] = Math.max(r[m] || 0, y[m]); return r; };
+    neu[nk] = { liste: a.liste !== 'supermarkt' ? a.liste : st.liste, gekauft: max(a.gekauft || {}, st.gekauft || {}),
+                vorhanden: max(a.vorhanden || {}, st.vorhanden || {}), aus: !!(a.aus && st.aus) };
+  }
+  return neu;
+}
 function flascheErkennen(z) {        // „Flaschen Rotwein“ (ohne Einheit) → Rotwein, Einheit Fl
   const m = !z.einheit && z.menge != null && /^(flaschen?|fl\.?)\s+(.+)$/i.exec(z.name);
   return m ? Object.assign({}, z, { name: m[2], einheit: 'Fl' }) : z;
@@ -679,8 +712,8 @@ function sammle(tagIds) {
         if (!p || !p.name) continue;
         let menge = p.menge, e = p.einheit;
         if (menge != null && BASIS[e]) { menge *= BASIS[e][1]; e = BASIS[e][0]; }
-        const nk = p.name.toLowerCase().replace(/\s+/g, ' ');
-        const key = nk + '|' + (menge == null ? '-' : e);
+        const nk = vergleichsName(p.name);
+        const key = nk + '|' + vergleichsEinheit(menge, e);
         let it = map.get(key);
         if (!it) { it = { key, nk, name: p.name, einheit: e, menge: menge == null ? null : 0, quellen: [], beitraege: {} }; map.set(key, it); }
         if (menge != null) { it.menge += menge; it.beitraege[mz.id] = (it.beitraege[mz.id] || 0) + menge; }
@@ -1071,8 +1104,9 @@ function alleArtikel() {
 }
 function addiere(p, liste) {
   const [menge, einheit] = basisEinheit(p.menge, p.einheit);
-  const nk = p.name.trim().toLowerCase().replace(/\s+/g, ' ');
-  const da = D.liste.find(i => !i.erledigt && !i.vorhanden && listeDa(i.liste) === liste && i.name.toLowerCase().replace(/\s+/g, ' ') === nk && (i.einheit === einheit || i.menge == null || menge == null));
+  const nk = vergleichsName(p.name);
+  const da = D.liste.find(i => !i.erledigt && !i.vorhanden && listeDa(i.liste) === liste && vergleichsName(i.name) === nk
+    && (vergleichsEinheit(i.menge, i.einheit) === vergleichsEinheit(menge, einheit) || i.menge == null || menge == null));
   if (da) { if (menge != null) { if (da.menge == null) { da.menge = menge; da.einheit = einheit; } else da.menge += menge; } }
   else D.liste.push({ id: uid(), name: p.name.trim(), menge, einheit, erledigt: false, vorhanden: false, quellen: [], liste });
 }
