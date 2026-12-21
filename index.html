@@ -359,8 +359,8 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li><b>Aus dem Plan:</b> Tage antippen (🛒), deren Zutaten gekauft werden sollen. Die Zutaten erscheinen automatisch in „Supermarkt“, zusammengezählt und <b>jede nur einmal</b> (Markierung <span class="planmarke">Plan</span>). Ändert sich eine Mahlzeit, ändert sich die Menge mit. Tage lassen sich auch über ⋯ am Tag markieren.</li>
         <li><b>Nur in die Zukunft:</b> Es zählen heute und die kommenden Tage. Vergangene Tage fallen automatisch heraus und stehen unter „Aus dem Plan“ ausgegraut; wer sie antippt, kauft ihre Zutaten doch noch ein.</li>
         <li>Wird ein Tag oder eine Mahlzeit gelöscht, verschwinden die Zutaten auf allen Geräten aus der Liste.</li>
-        <li><b>Links abhaken</b> = gekauft: der Artikel wird durchgestrichen und bleibt stehen.</li>
-        <li><b>🏠 rechts</b> = schon vorhanden, muss nicht gekauft werden: der Artikel wird kursiv und grau. Nochmal antippen hebt es auf.</li>
+        <li><b>Links abhaken</b> = gekauft: der Artikel wird durchgestrichen und wandert nach ganz unten. So stehen oben immer die Artikel, die noch fehlen.</li>
+        <li><b>🏠 rechts</b> = schon vorhanden, muss nicht gekauft werden: der Artikel wird kursiv und grau. Er rutscht unter die offenen Artikel. Nochmal antippen hebt es auf.</li>
         <li>Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
         <li><b>⋯</b> am Artikel: in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen (nur eigene Artikel).</li>
         <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste.</li>
@@ -411,7 +411,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.5.2';
+const VERSION = '0.5.3';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -1126,7 +1126,9 @@ function renderListe() {
   $('#liPlanInfo').textContent = markiert.length ? markiert.map(t => datumText(t.datum, false).split(',')[0] + ' ' + ausIso(t.datum).getDate() + '.').join(', ') : 'keine Tage gewählt';
   $('#liTage').innerHTML = tage.length ? tage.map(t => `<button type="button" class="chip${zaehltEinkauf(t) ? ' an' : ''}${t.datum < h ? ' alt' : ''}" data-tag="${t.id}" title="${t.datum < h ? 'Vergangener Tag – nur bei Bedarf antippen' : ''}">${zaehltEinkauf(t) ? '🛒 ' : ''}${esc(datumText(t.datum, false))}</button>`).join('')
     : '<span class="hinweis">Noch keine Tage mit Mahlzeiten.</span>';
-  const hier = alle.filter(i => i.liste === akt && (istOffen(i) || !i.aus)).sort(nachName);   // Gekauftes und Vorhandenes bleibt stehen
+  // Reihenfolge: oben was noch fehlt, darunter Vorhandenes (grau), ganz unten Gekauftes (durchgestrichen) – je nach Name
+  const rang = i => istOffen(i) ? 0 : i.vorhanden ? 1 : 2;
+  const hier = alle.filter(i => i.liste === akt && (istOffen(i) || !i.aus)).sort((a, b) => rang(a) - rang(b) || nachName(a, b));
   $('#liOffen').innerHTML = hier.length ? hier.map(liHtml).join('')
     : '<li class="hinweis" style="padding:10px 0">Nichts offen. ' + (akt === 'supermarkt' ? 'Oben unter „Aus dem Plan“ Tage wählen oder' : 'Oben') + ' einen Artikel eintragen.</li>';
   $('#liErledigtBox').hidden = !hier.some(i => !istOffen(i));
