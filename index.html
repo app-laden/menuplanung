@@ -43,8 +43,13 @@ html.ios #kopf{padding-top:calc(34px + var(--sat))}
 #btnTeilen.laeuft::after{background:#fff;animation:blink 1s infinite}
 #btnTeilen.fehler::after{background:#ffb74d}
 @keyframes blink{50%{opacity:.2}}
-.ekliste.dick label{font-size:1.08rem;padding:11px 0}
+#liOffen{zoom:var(--liste-zoom,1)}
+.ekliste.dick label{font-size:1.08rem;padding:calc(11px * var(--liste-abst,1)) 0}
 .ekliste.dick input{width:26px;height:26px}
+.ekliste.dick.kompakt label{padding:calc(5px * var(--liste-abst,1)) 0;align-items:center}
+.ekliste.dick.kompakt input{width:22px;height:22px;margin:0}
+.ekliste.dick.kompakt .liknopf{height:calc(30px * var(--liste-abst,1));min-height:28px}
+.ekliste.dick.kompakt .planmarke{font-size:.62rem;padding:0 3px}
 .ekliste li{display:flex;align-items:center}
 .ekliste li label{flex:1}
 .ekliste li.erledigt .txt{text-decoration:line-through;color:var(--grau)}
@@ -69,7 +74,8 @@ main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90p
 .ansicht .link{margin:0}
 .anz{font-size:.82rem;color:var(--grau)}
 .leer{color:var(--grau);text-align:center;padding:30px 10px}
-.tag{background:var(--karte);border:1px solid var(--linie);border-radius:14px;margin-bottom:14px;overflow:hidden}
+#tage{zoom:var(--plan-zoom,1)}
+.tag{background:var(--karte);border:1px solid var(--linie);border-radius:14px;margin-bottom:calc(14px * var(--plan-abst,1));overflow:hidden}
 .tag.heute{border-color:var(--gruen);box-shadow:0 0 0 1px var(--gruen)}
 .tag.vergangen{opacity:.6}
 .tagkopf{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;background:var(--gruen-hell)}
@@ -78,7 +84,8 @@ main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90p
 .datum input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0;cursor:pointer}
 .badge{font-size:.8rem;background:var(--karte);border-radius:8px;padding:2px 7px;color:var(--gruen);font-weight:600}
 .tagmenu{background:none;border:0;font-size:1.3rem;width:40px;height:36px;border-radius:8px}
-.mz{padding:10px 14px;border-top:1px solid var(--linie);cursor:pointer}
+.mz{padding:calc(10px * var(--plan-abst,1)) 14px;border-top:1px solid var(--linie);cursor:pointer}
+.zut{row-gap:calc(2px * var(--plan-abst,1))!important}
 .mz:active{background:var(--gruen-hell)}
 .mzkopf{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--grau);text-transform:uppercase;letter-spacing:.03em}
 .rechtsoben{display:flex;align-items:center;gap:4px}
@@ -110,6 +117,8 @@ main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90p
 .zeinh{flex:0 0 62px;width:62px;padding:9px 2px!important}
 .zweg{flex:none;width:30px;height:36px;border:0;background:none;color:var(--grau);font-size:.95rem}
 #mzGetr .zrow:last-child .zweg,.gzut .zrow:last-child .zweg{visibility:hidden}
+.darst{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;align-items:center}
+.darst .hinweis{margin:0}
 .gblock{border:1px solid var(--linie);border-radius:12px;padding:8px;margin-bottom:8px;background:var(--hg)}
 .gkopf{display:flex;gap:6px;margin-bottom:6px}
 .gkopf input{font-weight:600}
@@ -296,6 +305,13 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <p class="hinweis">Jedes gespeicherte Gericht mit Zutaten landet hier und wird beim Tippen des Namens vorgeschlagen. Ändern: Gericht in einer Mahlzeit bearbeiten und speichern.</p>
       <ul class="liste" id="esGerichte"></ul>
     </details>
+    <div class="feld"><span class="feldtitel">Darstellung (nur dieses Gerät)</span>
+      <div class="darst">
+        <span></span><span class="hinweis">Schrift</span><span class="hinweis">Abstand</span>
+        <span>Plan</span><select id="esPlanSchrift" aria-label="Schriftgröße im Plan"><option value="0.9">klein</option><option value="1">normal</option><option value="1.15">groß</option><option value="1.3">sehr groß</option></select><select id="esPlanAbst" aria-label="Abstand im Plan"><option value="0.6">eng</option><option value="1">normal</option><option value="1.5">weit</option></select>
+        <span>Einkauf</span><select id="esListeSchrift" aria-label="Schriftgröße im Einkauf"><option value="0.9">klein</option><option value="1">normal</option><option value="1.15">groß</option><option value="1.3">sehr groß</option></select><select id="esListeAbst" aria-label="Abstand im Einkauf"><option value="0.6">eng</option><option value="1">normal</option><option value="1.5">weit</option></select>
+      </div>
+    </div>
     <div class="feld"><span class="feldtitel">Daten</span>
       <div class="zeile" style="flex-wrap:wrap">
         <button class="btn" id="esExport">Sichern (Datei)</button>
@@ -366,7 +382,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li>Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
         <li><b>⋯</b> am Artikel: in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen (nur eigene Artikel).</li>
         <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste.</li>
-        <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste. <b>🍽</b> oben rechts blendet die Gerichte unter den Zutaten ein oder aus (gilt für alle Listen, je Gerät). Das <b>Teilen-Symbol</b> daneben gibt die offenen Artikel der Liste weiter (z. B. per WhatsApp).</li>
+        <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste. <b>🍽</b> oben rechts blendet die Gerichte unter den Zutaten ein oder aus (gilt für alle Listen, je Gerät); ohne Gerichte wird die Liste kompakter. Schriftgröße und Abstand für Plan und Einkauf: ⚙︎ → Darstellung. Das <b>Teilen-Symbol</b> daneben gibt die offenen Artikel der Liste weiter (z. B. per WhatsApp).</li>
       </ul>
       <h3>Mit anderen teilen (👥)</h3>
       <ol>
@@ -413,7 +429,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.6.1';
+const VERSION = '0.6.2';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -1152,6 +1168,7 @@ function renderListe() {
   if ($('#seiteListe').hidden) return;
   const gz = D.einst.gerichteZeigen !== false;
   $('#liGerichte').classList.toggle('an', gz); $('#liGerichte').setAttribute('aria-pressed', gz);
+  $('#liOffen').classList.toggle('kompakt', !gz);
   const alle = alleArtikel(), akt = aktListe();
   $('#liTabs').innerHTML = D.listen.map(l => { const n = alle.filter(i => i.liste === l.id && istOffen(i)).length;
     return `<button class="chip${l.id === akt ? ' an' : ''}" data-tab="${esc(l.id)}">${esc(l.name)}${n ? `<small>${n}</small>` : ''}</button>`; }).join('')
@@ -1522,7 +1539,20 @@ function stoppeScanner() {
 }
 
 /* ---------- Einstellungen ---------- */
+const DARST = { planSchrift: 1, planAbst: 1, listeSchrift: 1, listeAbst: 1 };
+function darstellung() { return Object.assign({}, DARST, D.einst.darstellung || {}); }
+function wendeDarstellungAn() {
+  const d = darstellung(), st = document.documentElement.style;
+  st.setProperty('--plan-zoom', d.planSchrift); st.setProperty('--plan-abst', d.planAbst);
+  st.setProperty('--liste-zoom', d.listeSchrift); st.setProperty('--liste-abst', d.listeAbst);
+}
+[['esPlanSchrift', 'planSchrift'], ['esPlanAbst', 'planAbst'], ['esListeSchrift', 'listeSchrift'], ['esListeAbst', 'listeAbst']].forEach(([id, k]) => {
+  $('#' + id).addEventListener('change', e => { D.einst.darstellung = Object.assign(darstellung(), { [k]: +e.target.value }); ablegenLokal(); wendeDarstellungAn(); });
+});
 function renderEinst() {
+  const dd = darstellung();
+  $('#esPlanSchrift').value = String(dd.planSchrift); $('#esPlanAbst').value = String(dd.planAbst);
+  $('#esListeSchrift').value = String(dd.listeSchrift); $('#esListeAbst').value = String(dd.listeAbst);
   $('#esPersonen').innerHTML = D.personen.map(p => `<li><span>${esc(p.name)}</span><button data-del-p="${p.id}" aria-label="entfernen">✕</button></li>`).join('')
     || '<li class="leer">noch niemand eingetragen</li>';
   $('#esArten').innerHTML = D.arten.map((a, i) => `<li><span>${esc(a)}</span><button data-up-a="${i}"${i ? '' : ' disabled'} aria-label="nach oben">↑</button><button data-del-a="${i}" aria-label="entfernen">✕</button></li>`).join('');
@@ -1629,7 +1659,7 @@ function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); abgleich(); } });
 
 D = laden(); SNAP = datensaetze(D);
-kopfHoehe(); render(); zeigeAnzahl(); zeigeStatus();
+wendeDarstellungAn(); kopfHoehe(); render(); zeigeAnzahl(); zeigeStatus();
 if (D.einst.seite === 'liste') { $('#liPlanBox').open = false; zeigeSeite('liste'); }
 abgleich();
 
