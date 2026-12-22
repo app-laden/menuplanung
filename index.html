@@ -167,6 +167,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .tabsrolle::-webkit-scrollbar{display:none}
 .teilenbtn{flex:none;width:42px;height:38px;border:1px solid var(--linie);background:var(--hg);border-radius:10px;color:var(--gruen);display:flex;align-items:center;justify-content:center}
 @media (prefers-color-scheme:dark){.teilenbtn{color:#8fd1ad}}
+#liGerichte{font-size:1.15rem;opacity:.45;filter:grayscale(1)}
+#liGerichte.an{opacity:1;filter:none;background:var(--gruen-hell);border-color:var(--gruen)}
 .listtabs .chip{white-space:nowrap;flex:none}
 #seiteListe{max-width:760px;margin:0 auto;min-height:calc(100vh - var(--kopfh,56px));display:flex;flex-direction:column}
 #seiteListe[hidden]{display:none}
@@ -258,7 +260,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <!-- Gemeinsame Einkaufslisten -->
 <section id="seiteListe" hidden>
-  <div class="listtabs"><div class="tabsrolle" id="liTabs"></div><button class="teilenbtn" id="liText" aria-label="Liste teilen" title="Offene Artikel teilen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16"/><path d="M12 3v12"/><path d="M8.5 6.5 12 3l3.5 3.5"/></svg></button></div>
+  <div class="listtabs"><div class="tabsrolle" id="liTabs"></div><button class="teilenbtn" id="liGerichte" aria-label="Gerichte unter den Zutaten ein- oder ausblenden" title="Gerichte ein-/ausblenden">🍽</button><button class="teilenbtn" id="liText" aria-label="Liste teilen" title="Offene Artikel teilen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16"/><path d="M12 3v12"/><path d="M8.5 6.5 12 3l3.5 3.5"/></svg></button></div>
   <div class="seiteninhalt">
     <details id="liPlanBox"><summary>Aus dem Plan: <span id="liPlanInfo"></span></summary>
       <p class="hinweis" style="margin-top:0">Tage antippen, deren Zutaten eingekauft werden sollen. Sie erscheinen in „Supermarkt“ (zusammengezählt, jede Zutat nur einmal) und lassen sich von dort in andere Listen verschieben.</p>
@@ -364,7 +366,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li>Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
         <li><b>⋯</b> am Artikel: in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen (nur eigene Artikel).</li>
         <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste.</li>
-        <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste. Das <b>Teilen-Symbol</b> oben rechts gibt die offenen Artikel der Liste weiter (z. B. per WhatsApp).</li>
+        <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste. <b>🍽</b> oben rechts blendet die Gerichte unter den Zutaten ein oder aus (gilt für alle Listen, je Gerät). Das <b>Teilen-Symbol</b> daneben gibt die offenen Artikel der Liste weiter (z. B. per WhatsApp).</li>
       </ul>
       <h3>Mit anderen teilen (👥)</h3>
       <ol>
@@ -411,7 +413,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -1141,13 +1143,15 @@ function zeigeAnzahl() { const n = alleArtikel().filter(istOffen).length, el = $
 function liHtml(i) {
   const menue = D.listen.length > 1 || !i.plan;
   return `<li class="${i.erledigt ? 'erledigt' : i.vorhanden ? 'vorhanden' : ''}"><label><input type="checkbox" data-li="${esc(i.id)}"${i.erledigt ? ' checked' : ''} aria-label="gekauft">
-    <span class="txt">${esc(zeileText(i))}${i.plan ? '<span class="planmarke">Plan</span>' : ''}${i.quellen.length ? `<small>${esc(i.quellen.join(' · '))}</small>` : ''}</span></label>
+    <span class="txt">${esc(zeileText(i))}${i.plan ? '<span class="planmarke">Plan</span>' : ''}${i.quellen.length && D.einst.gerichteZeigen !== false ? `<small>${esc(i.quellen.join(' · '))}</small>` : ''}</span></label>
     ${menue ? `<button class="liknopf" data-limenu="${esc(i.id)}" aria-label="Verschieben oder löschen" title="Verschieben / Löschen">⋯</button>` : ''}
     <button class="liknopf vorh${i.vorhanden ? ' an' : ''}" data-livorh="${esc(i.id)}" aria-pressed="${!!i.vorhanden}" aria-label="Schon vorhanden" title="Schon vorhanden">🏠</button></li>`;
 }
 function renderListe() {
   zeigeAnzahl();
   if ($('#seiteListe').hidden) return;
+  const gz = D.einst.gerichteZeigen !== false;
+  $('#liGerichte').classList.toggle('an', gz); $('#liGerichte').setAttribute('aria-pressed', gz);
   const alle = alleArtikel(), akt = aktListe();
   $('#liTabs').innerHTML = D.listen.map(l => { const n = alle.filter(i => i.liste === l.id && istOffen(i)).length;
     return `<button class="chip${l.id === akt ? ' an' : ''}" data-tab="${esc(l.id)}">${esc(l.name)}${n ? `<small>${n}</small>` : ''}</button>`; }).join('')
@@ -1213,6 +1217,10 @@ function neueListe() {
   if (D.listen.some(l => l.name.toLowerCase() === n.toLowerCase())) { toast('Diese Liste gibt es schon'); return; }
   const l = { id: uid(), name: n, nr: Date.now() }; D.listen.push(l); D.einst.aktListe = l.id; speichern(); renderListe();
 }
+$('#liGerichte').onclick = () => {
+  D.einst.gerichteZeigen = D.einst.gerichteZeigen === false; ablegenLokal(); renderListe();
+  toast(D.einst.gerichteZeigen ? 'Gerichte werden angezeigt' : 'Gerichte ausgeblendet');
+};
 function listenMenue() {
   const l = D.listen.find(x => x.id === aktListe());
   const punkte = [{ text: '＋ Neue Liste', fn: neueListe }];
