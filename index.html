@@ -432,7 +432,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.6.6';
+const VERSION = '0.6.7';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -653,7 +653,8 @@ function planStatusUmschluesseln(ps) {
     if (!a) { neu[nk] = st; continue; }
     const max = (x, y) => { const r = Object.assign({}, x); for (const m in y) r[m] = Math.max(r[m] || 0, y[m]); return r; };
     neu[nk] = { liste: a.liste !== 'supermarkt' ? a.liste : st.liste, gekauft: max(a.gekauft || {}, st.gekauft || {}),
-                vorhanden: max(a.vorhanden || {}, st.vorhanden || {}), aus: !!(a.aus && st.aus) };
+                vorhanden: max(a.vorhanden || {}, st.vorhanden || {}), aus: !!(a.aus && st.aus),
+                extra: Math.max(a.extra || 0, st.extra || 0), extraName: a.extraName || st.extraName, extraEinheit: a.extraEinheit || st.extraEinheit };
   }
   return neu;
 }
@@ -1119,7 +1120,16 @@ const zaehltEinkauf = t => !!t.einkauf && (t.datum >= heute() || t.einkauf === '
 const listeDa = id => D.listen.some(l => l.id === id) ? id : 'supermarkt';
 function planArtikel() {
   const ids = new Set(D.tage.filter(zaehltEinkauf).map(t => t.id));
-  return sammle(ids).flatMap(i => {
+  const gesammelt = sammle(ids), nachKey = new Map(gesammelt.map(i => [i.key, i]));
+  // Von Hand zu einer Plan-Zutat dazugefügte Menge (planStatus.extra) zählt als eigener Beitrag „hand“
+  for (const [key, st] of Object.entries(D.planStatus)) {
+    if (!(st.extra > 0)) continue;
+    let i = nachKey.get(key);
+    if (!i) { i = { key, nk: key.slice(0, key.lastIndexOf('|')), name: st.extraName || key.split('|')[0], einheit: st.extraEinheit || '', menge: 0, quellen: [], beitraege: {} }; gesammelt.push(i); nachKey.set(key, i); }
+    if (i.menge == null) continue;
+    i.menge += st.extra; i.beitraege.hand = st.extra; i.quellen.push('von Hand');
+  }
+  return gesammelt.flatMap(i => {
     const st = D.planStatus[i.key] || {}, g = st.gekauft || {}, v = st.vorhanden || {};
     let offen = i.menge == null ? null : 0, gedeckt = true, gekauft = false, da = false, bSumme = 0, hSumme = 0;
     for (const [mid, m] of Object.entries(i.beitraege)) {
@@ -1263,6 +1273,7 @@ function artikelUmbenennen(a) {
     D.tage.forEach(t => t.mahlzeiten.forEach(m => { if (mids.has(m.id)) { m.gerichte.forEach(g => umbenennen(g.zutaten)); umbenennen(m.getraenke); } }));
     Object.values(D.gerichte).forEach(g => umbenennen(g.zutaten));
     const st = D.planStatus[a.key], nk = vergleichsName(neu) + a.key.slice(a.key.lastIndexOf('|'));
+    if (st && st.extra) st.extraName = neu;
     if (st && nk !== a.key) { if (!D.planStatus[nk]) D.planStatus[nk] = st; delete D.planStatus[a.key]; }
   }
   speichern(); render(); renderListe();
@@ -1389,10 +1400,27 @@ function listenMenue() {
   if (l.id === 'supermarkt') punkte.push({ text: '„Supermarkt“ bleibt immer (dort kommen die Plan-Zutaten an).', fn: () => {} });
   aktionen('Liste „' + l.name + '“', punkte);
 }
+// Gibt es die Zutat schon aus dem Plan, wird die Menge dort dazugezählt (kein zweiter Eintrag)
+function zuPlanDazu(name, menge, einheit) {
+  const [bm, be] = basisEinheit(menge, einheit), nk = vergleichsName(name);
+  const plan = planArtikel().filter(a => !a.teil && vergleichsName(a.name) === nk);
+  if (bm == null) {
+    const p = plan.find(istOffen); if (!p) return false;
+    toast('„' + p.name + '“ steht schon auf der Liste' + (p.liste !== aktListe() ? ' (' + (D.listen.find(l => l.id === p.liste) || {}).name + ')' : ''));
+    return true;
+  }
+  const key = nk + '|' + vergleichsEinheit(bm, be), p = plan.find(a => a.key === key && a.gesamt != null);
+  if (!p) return false;
+  const st = planStatus(key);
+  st.extra = (st.extra || 0) + bm; st.extraName = p.name; st.extraEinheit = p.einheit; st.aus = false;
+  if (p.liste !== aktListe()) toast('Zu „' + p.name + '“ in ' + ((D.listen.find(l => l.id === p.liste) || {}).name || 'Supermarkt') + ' dazugezählt');
+  return true;
+}
 function liHinzu() {
   const name = $('#liNeu').value.trim(); if (!name) { $('#liNeu').focus(); return; }
   const t = $('#liMenge').value.trim(), m = t ? parseZahl(t) : null;
-  addiere({ name, menge: m == null || isNaN(m) ? null : m, einheit: $('#liEinh').value }, aktListe());
+  const menge = m == null || isNaN(m) ? null : m, einheit = $('#liEinh').value;
+  if (!zuPlanDazu(name, menge, einheit)) addiere({ name, menge, einheit }, aktListe());
   $('#liNeu').value = ''; $('#liMenge').value = ''; $('#liEinh').value = '';
   speichern(); renderListe(); $('#liNeu').focus();
 }
@@ -1405,7 +1433,10 @@ $('#liAufraeumen').onclick = () => {
   if (!confirm(erl.length + ' gekaufte bzw. vorhandene Artikel aus der Liste entfernen? (Auch auf den anderen Geräten)')) return;
   D.liste = D.liste.filter(i => !(listeDa(i.liste) === akt && !istOffen(i)));
   const nochOffen = new Set(alleArtikel().filter(i => i.plan && istOffen(i)).map(i => i.key));   // Teil vorhanden, Rest offen: bleibt bis zum Kauf
-  erl.filter(i => i.plan && !nochOffen.has(i.key)).forEach(i => { planStatus(i.key).aus = true; });
+  erl.filter(i => i.plan && !nochOffen.has(i.key)).forEach(i => {
+    const st = planStatus(i.key); st.aus = true;
+    if (st.extra) { st.extra = 0; if (st.gekauft) delete st.gekauft.hand; if (st.vorhanden) delete st.vorhanden.hand; }   // von Hand Dazugezähltes ist erledigt
+  });
   const aktiv = new Set(planArtikel().map(i => i.key));          // Merker zu Zutaten, die nicht mehr im Plan sind, aufräumen
   for (const k in D.planStatus) if (!aktiv.has(k)) delete D.planStatus[k];
   speichern(); renderListe();
