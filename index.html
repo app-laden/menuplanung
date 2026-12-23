@@ -302,8 +302,8 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <ul class="liste" id="esArten"></ul>
       <div class="zeile"><input id="esArtNeu" placeholder="z. B. Vesper"><button class="btn" id="esArtAdd" style="flex:none">Hinzufügen</button></div>
     </div>
-    <div class="feld"><label for="esFormat">Schreibweise der Einträge</label>
-      <select id="esFormat"><option value="menge">500 g Hackfleisch</option><option value="name">Hackfleisch (500 g)</option></select></div>
+    <div class="feld"><label for="esListenFormat">Schreibweise in der Einkaufsliste</label>
+      <select id="esListenFormat"><option value="name">Kartoffeln (2 kg)</option><option value="menge">2 kg Kartoffeln</option></select></div>
     <details><summary>Gerichte-Sammlung (<span id="esGerAnz">0</span>)</summary>
       <p class="hinweis">Jedes gespeicherte Gericht mit Zutaten landet hier und wird beim Tippen des Namens vorgeschlagen. Ändern: Gericht in einer Mahlzeit bearbeiten und speichern.</p>
       <ul class="liste" id="esGerichte"></ul>
@@ -432,7 +432,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.6.5';
+const VERSION = '0.6.6';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -616,7 +616,7 @@ const EINHEITEN = { g:['g','gr','gramm'], kg:['kg'], mg:['mg'], ml:['ml'], cl:['
 const EINH = {}; for (const [k, v] of Object.entries(EINHEITEN)) v.forEach(x => EINH[x] = k);
 const MEHRZAHL = { Flasche:'Flaschen', Dose:'Dosen', Zehe:'Zehen', Scheibe:'Scheiben', Tasse:'Tassen', Kugel:'Kugeln', Tüte:'Tüten', Glas:'Gläser', Kopf:'Köpfe', Zweig:'Zweige', Prise:'Prisen', Kasten:'Kästen', Packung:'Packungen' };
 const BASIS = { kg:['g',1000], mg:['g',0.001], l:['ml',1000], cl:['ml',10], dl:['ml',100] };
-const EINHEITEN_WAHL = ['', 'Stk', 'g', 'kg', 'l', 'ml', 'Fl'];
+const EINHEITEN_WAHL = ['', 'Stk', 'g', 'kg', 'l', 'ml', 'Fl', 'Bund', 'Glas'];
 // alte Textzeile → {name, menge, einheit} mit erlaubter Einheit (sonst wandert die Einheit in den Namen, z. B. „Dose Tomaten“)
 function zutatAus(p) {
   let { menge, einheit, name } = p;
@@ -657,9 +657,12 @@ function planStatusUmschluesseln(ps) {
   }
   return neu;
 }
-function flascheErkennen(z) {        // „Flaschen Rotwein“ (ohne Einheit) → Rotwein, Einheit Fl
-  const m = !z.einheit && z.menge != null && /^(flaschen?|fl\.?)\s+(.+)$/i.exec(z.name);
-  return m ? Object.assign({}, z, { name: m[2], einheit: 'Fl' }) : z;
+function flascheErkennen(z) {        // „Flaschen Rotwein“, „Bund Petersilie“, „Gläser Oliven“ (ohne Einheit) → Name + Einheit Fl/Bund/Glas
+  if (z.einheit || z.menge == null) return z;
+  const m = /^(flaschen?|fl\.?|bund|gl[aä]s(?:er)?)\s+(.+)$/i.exec(z.name);
+  if (!m) return z;
+  const w = m[1].toLowerCase(), e = w.startsWith('b') ? 'Bund' : w.startsWith('g') ? 'Glas' : 'Fl';
+  return Object.assign({}, z, { name: m[2], einheit: e });
 }
 function zutatenListe(x) {
   if (Array.isArray(x)) return x.filter(z => z && String(z.name || '').trim()).map(z => {
@@ -716,10 +719,12 @@ function runden(m, e) {
 function skaliere(liste, f) {
   return liste.map(z => z.menge == null ? Object.assign({}, z) : Object.assign({}, z, { menge: runden(z.menge * f, z.einheit) }));
 }
-function zeileText(p) {
+// Schreibweise in Einkaufsliste und geteiltem Text: einst.listenFormat (Standard „Kartoffeln (2 kg)“; der Plan zeigt Mengen in eigener Spalte)
+function zeileText(p, liste) {
   const mt = mengeText(p.menge, p.einheit);
   if (!mt) return p.name;
-  return D.einst.format === 'name' ? p.name + ' (' + mt + ')' : mt + ' ' + p.name;
+  const f = D.einst.listenFormat || 'name';
+  return f === 'name' ? p.name + ' (' + mt + ')' : mt + ' ' + p.name;
 }
 function sammle(tagIds) {
   const map = new Map();
@@ -1182,7 +1187,7 @@ function zeigeAnzahl() { const n = alleArtikel().filter(istOffen).length, el = $
 function liHtml(i) {
   const menue = true;
   return `<li class="${i.erledigt ? 'erledigt' : i.vorhanden ? 'vorhanden' : ''}"><label><input type="checkbox" data-li="${esc(i.id)}"${i.erledigt ? ' checked' : ''}${i.teil ? ' disabled' : ''} aria-label="gekauft">
-    <span class="txt">${esc(zeileText(i))}${i.teil ? ' – schon da' : ''}${i.plan ? '<span class="planmarke">Plan</span>' : ''}${i.quellen.length && D.einst.gerichteZeigen !== false ? `<small>${esc(i.quellen.join(' · '))}</small>` : ''}</span></label>
+    <span class="txt">${esc(zeileText(i, true))}${i.teil ? ' – schon da' : ''}${i.plan ? '<span class="planmarke">Plan</span>' : ''}${i.quellen.length && D.einst.gerichteZeigen !== false ? `<small>${esc(i.quellen.join(' · '))}</small>` : ''}</span></label>
     ${menue ? `<button class="liknopf" data-limenu="${esc(i.id)}" aria-label="Verschieben oder löschen" title="Verschieben / Löschen">⋯</button>` : ''}
     <button class="liknopf vorh${i.vorhanden ? ' an' : ''}" data-livorh="${esc(i.id)}" aria-pressed="${!!i.vorhanden}" aria-label="Schon vorhanden" title="Schon vorhanden">🏠</button></li>`;
 }
@@ -1406,7 +1411,7 @@ $('#liAufraeumen').onclick = () => {
   speichern(); renderListe();
 };
 $('#liText').onclick = async () => {
-  const zeilen = alleArtikel().filter(i => i.liste === aktListe() && istOffen(i)).sort(nachName).map(zeileText);
+  const zeilen = alleArtikel().filter(i => i.liste === aktListe() && istOffen(i)).sort(nachName).map(i => zeileText(i, true));
   if (!zeilen.length) { toast('Keine offenen Artikel'); return; }
   const text = zeilen.join('\n');
   const titel = (D.listen.find(l => l.id === aktListe()) || {}).name || 'Einkaufsliste';
@@ -1689,7 +1694,7 @@ function renderEinst() {
   $('#esPersonen').innerHTML = D.personen.map(p => `<li><span>${esc(p.name)}</span><button data-del-p="${p.id}" aria-label="entfernen">✕</button></li>`).join('')
     || '<li class="leer">noch niemand eingetragen</li>';
   $('#esArten').innerHTML = D.arten.map((a, i) => `<li><span>${esc(a)}</span><button data-up-a="${i}"${i ? '' : ' disabled'} aria-label="nach oben">↑</button><button data-del-a="${i}" aria-label="entfernen">✕</button></li>`).join('');
-  $('#esFormat').value = D.einst.format;
+  $('#esListenFormat').value = D.einst.listenFormat || 'name';
   const gs = Object.entries(D.gerichte).sort((a, b) => a[1].name.localeCompare(b[1].name, 'de'));
   $('#esGerAnz').textContent = gs.length;
   $('#esGerichte').innerHTML = gs.map(([k, g]) => `<li><span>${esc(g.name)} <small class="hinweis">(${g.basis} P.)</small></span><button data-del-g="${esc(k)}" aria-label="entfernen">✕</button></li>`).join('')
@@ -1725,7 +1730,7 @@ $('#dlgEinst').addEventListener('click', e => {
   } else return;
   speichern(); renderEinst(); render();
 });
-$('#esFormat').addEventListener('change', () => { D.einst.format = $('#esFormat').value; speichern(); });
+$('#esListenFormat').addEventListener('change', () => { D.einst.listenFormat = $('#esListenFormat').value; ablegenLokal(); renderListe(); });
 $('#esExport').onclick = async () => {
   const name = 'menuplanung-' + heute() + '.json';
   const datei = new File([JSON.stringify(D, null, 1)], name, { type: 'application/json' });
