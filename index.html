@@ -124,7 +124,7 @@ main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90p
 .gkopf input{font-weight:600}
 .gpos{flex:none;width:36px;border:1px solid var(--linie);border-radius:10px;background:var(--karte);font-size:.8rem;color:var(--grau)}
 .gweg{flex:none;width:44px;border:1px solid var(--linie);border-radius:10px;background:var(--karte)}
-.guebern{margin-bottom:6px}
+.guebern{margin-bottom:6px;background:var(--gruen-hell);white-space:normal;text-align:left}
 .zplus{margin-top:2px}
 .gtitel{font-size:.85rem;font-weight:650;margin-top:8px;color:var(--gruen)}
 @media (prefers-color-scheme:dark){.gtitel{color:#8fd1ad}}
@@ -281,6 +281,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
     <div class="zrow" style="margin:10px 0 6px"><input id="liNeu" class="zwas" placeholder="Was" autocomplete="off" enterkeyhint="done"><input id="liMenge" class="zmenge" inputmode="decimal" placeholder="Menge" enterkeyhint="done"><select id="liEinh" class="zeinh"></select><button class="btn" id="liAdd" style="flex:none;padding:8px 12px" aria-label="Hinzufügen">＋</button></div>
     <ul class="ekliste dick" id="liOffen"></ul>
     <div id="liErledigtBox"><button class="btn klein" id="liAufraeumen" style="margin-top:12px">Aufräumen (Gekauftes und Vorhandenes entfernen)</button></div>
+    <div id="liAusBox" hidden><button class="btn klein" id="liAusZeigen" style="margin-top:8px">Ausgeblendete wieder zeigen</button></div>
   </div>
 </section>
 
@@ -366,7 +367,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li><b>Reihenfolge:</b> Mahlzeit am Griff <b>⠿</b> (rechts oben) festhalten und nach oben oder unten ziehen. Danach gilt an diesem Tag deine Reihenfolge; neue Mahlzeiten werden nach Uhrzeit dazwischen einsortiert. Zurück zur Sortierung nach Uhrzeit: ⋯ am Tag.</li>
         <li>Ohne eigene Reihenfolge stehen die Mahlzeiten eines Tages nach Uhrzeit sortiert. Ohne Uhrzeit nimmt die App eine übliche Zeit an (Frühstück morgens, Mittagessen mittags, Kaffee am Nachmittag, Abendessen abends).</li>
         <li>Mahlzeit antippen = bearbeiten. Über „Tag“ lässt sie sich auf einen anderen Tag verschieben.</li>
-        <li><b>Gerichte-Sammlung:</b> Jedes gespeicherte Gericht wird gemerkt. Beim nächsten Mal den Namen tippen, die Zutaten werden passend zur Personenzahl übernommen.</li>
+        <li><b>Gerichte-Sammlung:</b> Jedes gespeicherte Gericht wird gemerkt. Beim nächsten Mal den Namen tippen: die App fragt, ob die gespeicherten Zutaten übernommen werden sollen (passend zur Personenzahl umgerechnet).</li>
       </ul>
       <h3>Einkaufen</h3>
       <p><b>🛒</b> öffnet die Einkaufslisten. Unter „Aus dem Plan“ Tage antippen, deren Zutaten gekauft werden sollen; beim Einkaufen abhaken. Mehr unter „Einkauf &amp; Teilen“.</p>
@@ -385,7 +386,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li>Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
         <li>Artikel <b>gedrückt halten</b> (oder ⋯ antippen): <b>Teil schon vorhanden</b> (z. B. 1,5 kg von 2,5 kg Kartoffeln da → 1,5 kg grau unten, 1 kg bleibt zu kaufen), umbenennen (Schreibweise korrigieren – bei Plan-Zutaten auch in den Mahlzeiten und der Gerichte-Sammlung), in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen. Eine Plan-Zutat wird dabei nur aus der Liste genommen; kommt durch weitere Tage neue Menge dazu, erscheint sie wieder.</li>
         <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste.</li>
-        <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste. <b>🍽</b> oben rechts blendet die Gerichte unter den Zutaten ein oder aus (gilt für alle Listen, je Gerät); ohne Gerichte wird die Liste kompakter. Schriftgröße und Abstand für Plan und Einkauf: ⚙︎ → Darstellung. Das <b>Teilen-Symbol</b> daneben gibt die offenen Artikel der Liste weiter (z. B. per WhatsApp).</li>
+        <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste (eigene Artikel werden gelöscht, Plan-Zutaten nur ausgeblendet – „Ausgeblendete … wieder zeigen“ holt sie zurück). <b>🍽</b> oben rechts blendet die Gerichte unter den Zutaten ein oder aus (gilt für alle Listen, je Gerät); ohne Gerichte wird die Liste kompakter. Schriftgröße und Abstand für Plan und Einkauf: ⚙︎ → Darstellung. Das <b>Teilen-Symbol</b> daneben gibt die offenen Artikel der Liste weiter (z. B. per WhatsApp).</li>
       </ul>
       <h3>Mit anderen teilen (👥)</h3>
       <ol>
@@ -432,7 +433,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.6.7';
+const VERSION = '0.6.8';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -1045,8 +1046,9 @@ function uebernehme(b, g) {
 function nameGeaendert(b) {
   const g = ausSammlung(b);
   if (g && b.dataset.uebernommen === b.querySelector('.gname').value.trim().toLowerCase()) { b.querySelector('.guebern').hidden = true; return; }
-  if (g && g.zutaten.length) { if (!leseZeilen(b.querySelector('.gzut')).length) uebernehme(b, g); else b.querySelector('.guebern').hidden = false; }
-  else b.querySelector('.guebern').hidden = true;
+  const k = b.querySelector('.guebern');
+  if (g && g.zutaten.length) { k.textContent = '„' + g.name + '“ ist gespeichert – ' + g.zutaten.length + (g.zutaten.length === 1 ? ' Zutat' : ' Zutaten') + ' übernehmen?'; k.hidden = false; }
+  else k.hidden = true;
 }
 $('#mzGerichte').addEventListener('input', e => {
   const b = e.target.closest('.gblock'); if (!b) return;
@@ -1062,7 +1064,8 @@ $('#mzGerichte').addEventListener('click', e => {
     else if (pos.dataset.rich === '1' && b.nextElementSibling) b.parentNode.insertBefore(b.nextElementSibling, b);
     aktualisiereBloecke(); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
   }
-  if (e.target.closest('.guebern')) { const g = ausSammlung(b); if (g) uebernehme(b, g); }
+  if (e.target.closest('.guebern')) { const g = ausSammlung(b);
+    if (g && (!leseZeilen(b.querySelector('.gzut')).length || confirm('Die eingetragenen Zutaten durch die gespeicherten ersetzen?'))) uebernehme(b, g); }
   else if (e.target.closest('.gweg')) {
     const g = leseGerichte()[[...b.parentNode.children].indexOf(b)];
     if ((g.name || g.zutaten.length) && !confirm('Gericht „' + (g.name || 'ohne Namen') + '“ aus dieser Mahlzeit entfernen?')) return;
@@ -1224,6 +1227,8 @@ function renderListe() {
   $('#liOffen').innerHTML = hier.length ? hier.map(liHtml).join('')
     : '<li class="hinweis" style="padding:10px 0">Nichts offen. ' + (akt === 'supermarkt' ? 'Oben unter „Aus dem Plan“ Tage wählen oder' : 'Oben') + ' einen Artikel eintragen.</li>';
   $('#liErledigtBox').hidden = !hier.some(i => !istOffen(i));
+  const ausgeblendet = alle.filter(i => i.liste === akt && i.plan && !i.teil && i.aus && !istOffen(i)).length;
+  $('#liAusBox').hidden = !ausgeblendet; $('#liAusZeigen').textContent = 'Ausgeblendete Plan-Zutaten wieder zeigen (' + ausgeblendet + ')';
 }
 function oeffneListe() {
   $('#liPlanBox').open = !D.tage.some(zaehltEinkauf);
@@ -1428,6 +1433,12 @@ $('#liEinh').innerHTML = einheitOptionen('');
 $('#liMenge').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); liHinzu(); } });
 $('#liAdd').onclick = liHinzu;
 $('#liNeu').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); liHinzu(); } });
+// Beim Aufräumen ausgeblendete Plan-Zutaten zurückholen (mit ihrem Stand gekauft/vorhanden)
+$('#liAusZeigen').onclick = () => {
+  const akt = aktListe();
+  alleArtikel().filter(i => i.liste === akt && i.plan && i.aus).forEach(i => { planStatus(i.key).aus = false; });
+  speichern(); renderListe(); toast('Wieder sichtbar – unten in der Liste');
+};
 $('#liAufraeumen').onclick = () => {
   const akt = aktListe(), erl = alleArtikel().filter(i => i.liste === akt && !istOffen(i) && !i.aus);
   if (!confirm(erl.length + ' gekaufte bzw. vorhandene Artikel aus der Liste entfernen? (Auch auf den anderen Geräten)')) return;
