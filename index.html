@@ -122,6 +122,7 @@ main{max-width:760px;margin:0 auto;padding:12px calc(12px + var(--sar)) calc(90p
 .gblock{border:1px solid var(--linie);border-radius:12px;padding:8px;margin-bottom:8px;background:var(--hg)}
 .gkopf{display:flex;gap:6px;margin-bottom:6px}
 .gkopf input{font-weight:600}
+.gpos{flex:none;width:36px;border:1px solid var(--linie);border-radius:10px;background:var(--karte);font-size:.8rem;color:var(--grau)}
 .gweg{flex:none;width:44px;border:1px solid var(--linie);border-radius:10px;background:var(--karte)}
 .guebern{margin-bottom:6px}
 .zplus{margin-top:2px}
@@ -178,13 +179,15 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 @media (prefers-color-scheme:dark){.teilenbtn{color:#8fd1ad}}
 #liGerichte{font-size:1.15rem;opacity:.45;filter:grayscale(1)}
 #liGerichte.an{opacity:1;filter:none;background:var(--gruen-hell);border-color:var(--gruen)}
-.listtabs .chip{white-space:nowrap;flex:none}
+.listtabs .chip{white-space:nowrap;flex:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #seiteListe{max-width:760px;margin:0 auto;min-height:calc(100vh - var(--kopfh,56px));display:flex;flex-direction:column}
 #seiteListe[hidden]{display:none}
 #seiteListe .listtabs{padding-left:calc(14px + var(--sal));padding-right:calc(14px + var(--sar))}
 .seiteninhalt{flex:1;padding:12px calc(14px + var(--sar)) calc(24px + var(--sab)) calc(14px + var(--sal))}
 #btnListe.aufPlan{background:rgba(255,255,255,.28)}
 .listtabs .chip small{opacity:.8;margin-left:3px}
+.ekliste li{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:background .15s}
+.ekliste li.gedrueckt{background:var(--gruen-hell)}
 .ekliste .liknopf{flex:none;border:0;background:none;color:var(--grau);font-size:1.05rem;width:36px;height:38px}
 .chip.alt{opacity:.45;border-style:dashed}
 .chip.alt.an{opacity:.8}
@@ -355,7 +358,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       </ul>
       <h3>Mahlzeiten</h3>
       <ul>
-        <li><b>+ Mahlzeit</b> am Tag: Mahlzeit antippen (Frühstück, Mittagessen …) oder frei eintragen (z. B. „Brunch“, „Grillabend“), das wird der Titel der Mahlzeit; wahlweise eine Uhrzeit, Personen wählen, Gericht und Zutaten schreiben. Mit <b>+ weiteres Gericht</b> lassen sich mehrere Gerichte eintragen (z. B. Suppe, Hauptgang, Nachtisch), jedes mit eigenen Zutaten.</li>
+        <li><b>+ Mahlzeit</b> am Tag: Mahlzeit antippen (Frühstück, Mittagessen …) oder frei eintragen (z. B. „Brunch“, „Grillabend“), das wird der Titel der Mahlzeit; wahlweise eine Uhrzeit, Personen wählen, Gericht und Zutaten schreiben. Mit <b>+ weiteres Gericht</b> lassen sich mehrere Gerichte eintragen (z. B. Suppe, Hauptgang, Nachtisch), jedes mit eigenen Zutaten; mit <b>▲▼</b> änderst du ihre Reihenfolge.</li>
         <li><b>Personen:</b> Die Personen aus ⚙︎ an- oder abtippen, dazu Gäste mit + und −.</li>
         <li><b>Zutaten:</b> je Zeile <b>was</b>, <b>wie viel</b> und die <b>Einheit</b> (–, Stk, g, kg, l, ml, Fl). Menge und Einheit dürfen leer bleiben. Einheit <b>Fl</b> = Flasche (z. B. Wein). Weitere Zeilen mit <b>+ Zutat</b> oder der Return-/Weiter-Taste (springt von „Was“ zu „Menge“ und dann in die nächste Zeile). ✕ löscht eine Zeile.</li>
         <li>Ändert sich die Personenzahl, bietet die App an, die Mengen <b>umzurechnen</b>.</li>
@@ -372,7 +375,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
       <h3>Einkaufslisten</h3>
       <ul>
         <li><b>🛒</b> oben wechselt auf die Seite <b>Einkauf</b> mit den Einkaufslisten; die Zahl zeigt alle offenen Artikel. <b>📅 Plan</b> führt zurück. Die App öffnet sich mit der Seite, die zuletzt offen war.</li>
-        <li>Oben stehen die Listen: <b>Supermarkt</b>, Markt, Drogerie, Apotheke … Mit <b>＋</b> legst du weitere an. Die gewählte Liste <b>nochmal antippen</b> = umbenennen oder löschen (außer Supermarkt).</li>
+        <li>Oben stehen die Listen: <b>Supermarkt</b>, Markt, Drogerie, Apotheke … Mit <b>＋</b> legst du weitere an. Die gewählte Liste <b>nochmal antippen</b> oder einen Reiter <b>gedrückt halten</b>: ◀ ▶ verschieben, umbenennen, löschen. „Supermarkt“ lässt sich verschieben, bleibt aber immer (dort kommen die Plan-Zutaten an).</li>
         <li><b>Aus dem Plan:</b> Tage antippen (🛒), deren Zutaten gekauft werden sollen. Die Zutaten erscheinen automatisch in „Supermarkt“, zusammengezählt und <b>jede nur einmal</b> (Markierung <span class="planmarke">Plan</span>). Ändert sich eine Mahlzeit, ändert sich die Menge mit. Tage lassen sich auch über ⋯ am Tag markieren.</li>
         <li><b>Nur in die Zukunft:</b> Es zählen heute und die kommenden Tage. Vergangene Tage fallen automatisch heraus und stehen unter „Aus dem Plan“ ausgegraut; wer sie antippt, kauft ihre Zutaten doch noch ein.</li>
         <li>Wird ein Tag oder eine Mahlzeit gelöscht, verschwinden die Zutaten auf allen Geräten aus der Liste.</li>
@@ -380,7 +383,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li><b>🏠 rechts</b> = schon vorhanden, muss nicht gekauft werden: der Artikel wird kursiv und grau. Er rutscht unter die offenen Artikel. Nochmal antippen hebt es auf.</li>
         <li>Ähnliche Schreibweisen werden zusammengezählt: Zwiebel/Zwiebeln, Tomate/Tomaten, Ei/Eier, „Tomaten Dose“/„Tomatendosen“/„Dose Tomaten“, groß/klein. „Stk“ und ohne Einheit zählen zusammen.</li>
         <li>Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
-        <li><b>⋯</b> am Artikel: in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen (nur eigene Artikel).</li>
+        <li>Artikel <b>gedrückt halten</b> (oder ⋯ antippen): in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen. Eine Plan-Zutat wird dabei nur aus der Liste genommen; kommt durch weitere Tage neue Menge dazu, erscheint sie wieder.</li>
         <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste.</li>
         <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste. <b>🍽</b> oben rechts blendet die Gerichte unter den Zutaten ein oder aus (gilt für alle Listen, je Gerät); ohne Gerichte wird die Liste kompakter. Schriftgröße und Abstand für Plan und Einkauf: ⚙︎ → Darstellung. Das <b>Teilen-Symbol</b> daneben gibt die offenen Artikel der Liste weiter (z. B. per WhatsApp).</li>
       </ul>
@@ -429,7 +432,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.6.2';
+const VERSION = '0.6.3';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -951,6 +954,7 @@ function leerzeileSichern(box) {
 function blockHtml(g) {
   return `<div class="gblock">
     <div class="gkopf"><input class="gname" list="gerichteListe" autocomplete="off" placeholder="Gericht, z. B. Lasagne" value="${esc(g.name)}">
+      <button type="button" class="gpos" data-rich="-1" aria-label="Gericht nach oben" title="Nach oben">▲</button><button type="button" class="gpos" data-rich="1" aria-label="Gericht nach unten" title="Nach unten">▼</button>
       <button type="button" class="gweg" aria-label="Gericht entfernen" title="Gericht entfernen">✕</button></div>
     <button type="button" class="btn klein guebern" hidden>Zutaten aus der Gerichte-Sammlung übernehmen</button>
     <div class="zeilen gzut">${[...g.zutaten, LEER_ZEILE].map(zeileEdit).join('')}</div>
@@ -992,7 +996,11 @@ function zeigeGerichte(liste) {
 }
 function aktualisiereBloecke() {
   const bl = document.querySelectorAll('#mzGerichte .gblock');
-  bl.forEach(b => b.querySelector('.gweg').hidden = bl.length < 2);
+  bl.forEach((b, i) => {
+    b.querySelector('.gweg').hidden = bl.length < 2;
+    b.querySelector('.gpos[data-rich="-1"]').hidden = i === 0;
+    b.querySelector('.gpos[data-rich="1"]').hidden = i === bl.length - 1;
+  });
 }
 function leseGerichte() {
   return [...document.querySelectorAll('#mzGerichte .gblock')].map(b => ({
@@ -1042,6 +1050,12 @@ $('#mzGerichte').addEventListener('input', e => {
 $('#mzGerichte').addEventListener('change', e => { if (e.target.classList.contains('gname')) nameGeaendert(e.target.closest('.gblock')); else zeilenEingabe(e); });
 $('#mzGerichte').addEventListener('click', e => {
   const b = e.target.closest('.gblock'); if (!b) return;
+  const pos = e.target.closest('.gpos');
+  if (pos) {
+    if (pos.dataset.rich === '-1' && b.previousElementSibling) b.parentNode.insertBefore(b, b.previousElementSibling);
+    else if (pos.dataset.rich === '1' && b.nextElementSibling) b.parentNode.insertBefore(b.nextElementSibling, b);
+    aktualisiereBloecke(); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
+  }
   if (e.target.closest('.guebern')) { const g = ausSammlung(b); if (g) uebernehme(b, g); }
   else if (e.target.closest('.gweg')) {
     const g = leseGerichte()[[...b.parentNode.children].indexOf(b)];
@@ -1221,14 +1235,57 @@ $('#seiteListe').addEventListener('click', e => {
     const t = tagVon(tag.dataset.tag); if (zaehltEinkauf(t)) t.einkauf = false; else schalteEinkauf(t); speichern(); render(); renderListe();
   } else if (vorh) {
     schalteVorhanden(vorh.dataset.livorh); speichern(); renderListe();
-  } else if (menue) {
-    const id = menue.dataset.limenu, a = alleArtikel().find(x => x.id === id); if (!a) return;
-    const punkte = D.listen.filter(l => l.id !== a.liste).map(l => ({ text: '⇄ nach ' + l.name,
-      fn: () => { verschiebe(id, l.id); speichern(); renderListe(); toast('Verschoben nach ' + l.name); } }));
-    if (!a.plan) punkte.push({ text: 'Löschen', gefahr: true, fn: () => { D.liste = D.liste.filter(x => x.id !== id); speichern(); renderListe(); } });
-    aktionen('„' + a.name + '“', punkte);
-  }
+  } else if (menue) artikelMenue(menue.dataset.limenu);
 });
+// Menü eines Artikels: verschieben in andere Liste, löschen (Plan-Zutat: aus der Liste nehmen, bis neue Menge dazukommt)
+function artikelMenue(id) {
+  const a = alleArtikel().find(x => x.id === id); if (!a) return;
+  const punkte = D.listen.filter(l => l.id !== a.liste).map(l => ({ text: '⇄ nach ' + l.name,
+    fn: () => { verschiebe(id, l.id); speichern(); renderListe(); toast('Verschoben nach ' + l.name); } }));
+  if (a.plan) punkte.push({ text: '✕ Aus der Liste nehmen', gefahr: true, fn: () => {
+    const st = planStatus(a.key); st.vorhanden = alleBeitraege(a); st.gekauft = {}; st.aus = true;
+    speichern(); renderListe(); toast('Entfernt – kommt durch weitere Tage neue Menge dazu, erscheint es wieder'); } });
+  else punkte.push({ text: '✕ Löschen', gefahr: true, fn: () => { D.liste = D.liste.filter(x => x.id !== id); speichern(); renderListe(); } });
+  aktionen('„' + a.name + '“', punkte);
+}
+// Zeitpunkt des letzten Gedrückthaltens: das Loslassen danach darf ein gerade geöffnetes Menü nicht wieder schließen
+let LANG_GEDRUECKT = 0;
+// Listen-Reiter gedrückt halten oder Rechtsklick → Listenmenü dieser Liste
+(() => {
+  const reihe = $('#liTabs'); let t = null, sperre = 0;
+  const oeffne = id => { LANG_GEDRUECKT = sperre = Date.now(); D.einst.aktListe = id; ablegenLokal(); renderListe(); listenMenue(); };
+  reihe.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === '+') return;
+    t = setTimeout(() => { t = null; if (navigator.vibrate) navigator.vibrate(15); oeffne(b.dataset.tab); }, 550);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(n => reihe.addEventListener(n, e => {
+    if (t && (n !== 'pointermove' || Math.abs(e.movementX) + Math.abs(e.movementY) > 6)) { clearTimeout(t); t = null; } }));
+  reihe.addEventListener('click', e => { if (Date.now() - sperre < 900) { e.preventDefault(); e.stopPropagation(); sperre = 0; } }, true);
+  $('#dlgAktion').addEventListener('close', () => { sperre = 0; });
+  reihe.addEventListener('contextmenu', e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === '+') return; e.preventDefault(); oeffne(b.dataset.tab); });
+})();
+// Gedrückt halten (ca. ½ s) auf einem Artikel öffnet sein Menü; Rechtsklick am Computer ebenso
+(() => {
+  const liste = $('#liOffen'); let t = null, start = null, sperre = 0, sperreLi = null;
+  const ziel = e => { const li = e.target.closest('li'); if (!li || e.target.closest('.liknopf')) return null;
+    const cb = li.querySelector('[data-li]'); return cb ? { li, id: cb.dataset.li } : null; };
+  const abbruch = () => { clearTimeout(t); t = null; document.querySelectorAll('#liOffen li.gedrueckt').forEach(x => x.classList.remove('gedrueckt')); };
+  liste.addEventListener('pointerdown', e => {
+    const z = ziel(e); if (!z || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    start = { x: e.clientX, y: e.clientY }; z.li.classList.add('gedrueckt');
+    t = setTimeout(() => { t = null; LANG_GEDRUECKT = sperre = Date.now(); sperreLi = z.li; if (navigator.vibrate) navigator.vibrate(15); z.li.classList.remove('gedrueckt'); artikelMenue(z.id); }, 550);
+  });
+  liste.addEventListener('pointermove', e => { if (t && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) abbruch(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => liste.addEventListener(n, () => { if (t) abbruch(); }));
+  window.addEventListener('scroll', () => { if (t) abbruch(); }, { passive: true });
+  // nach dem Halten den folgenden Klick schlucken, damit das Kästchen nicht umspringt
+  liste.addEventListener('click', e => {
+    if (sperreLi && Date.now() - sperre < 900 && e.target.closest('li') === sperreLi) { e.preventDefault(); e.stopPropagation(); }
+    sperreLi = null;
+  }, true);
+  $('#dlgAktion').addEventListener('close', () => { sperreLi = null; });
+  liste.addEventListener('contextmenu', e => { const z = ziel(e); if (!z) return; e.preventDefault(); abbruch(); artikelMenue(z.id); });
+})();
 function neueListe() {
   const n = (prompt('Name der neuen Liste (z. B. Baumarkt):') || '').trim(); if (!n) return;
   if (D.listen.some(l => l.name.toLowerCase() === n.toLowerCase())) { toast('Diese Liste gibt es schon'); return; }
@@ -1238,9 +1295,21 @@ $('#liGerichte').onclick = () => {
   D.einst.gerichteZeigen = D.einst.gerichteZeigen === false; ablegenLokal(); renderListe();
   toast(D.einst.gerichteZeigen ? 'Gerichte werden angezeigt' : 'Gerichte ausgeblendet');
 };
+function listeSchieben(l, rich) {               // Reihenfolge der Reiter: Plätze (nr) mit dem Nachbarn tauschen
+  D.listen.sort((a, b) => a.nr - b.nr);
+  const i = D.listen.indexOf(l), j = i + rich; if (j < 0 || j >= D.listen.length) return;
+  D.listen.forEach((x, k) => { x.nr = k + 1; });
+  const n = D.listen[j]; [l.nr, n.nr] = [n.nr, l.nr];
+  D.listen.sort((a, b) => a.nr - b.nr); speichern(); renderListe();
+  const tab = document.querySelector('#liTabs [data-tab="' + l.id + '"]'); if (tab) tab.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+}
 function listenMenue() {
   const l = D.listen.find(x => x.id === aktListe());
-  const punkte = [{ text: '＋ Neue Liste', fn: neueListe }];
+  const pos = D.listen.indexOf(l);
+  const punkte = [];
+  if (pos > 0) punkte.push({ text: '◀ Nach links', fn: () => listeSchieben(l, -1) });
+  if (pos < D.listen.length - 1) punkte.push({ text: 'Nach rechts ▶', fn: () => listeSchieben(l, 1) });
+  punkte.push({ text: '＋ Neue Liste', fn: neueListe });
   if (l.id !== 'supermarkt') {
     punkte.push({ text: 'Umbenennen', fn: () => { const n = (prompt('Neuer Name:', l.name) || '').trim(); if (n) { l.name = n; speichern(); renderListe(); } } });
     punkte.push({ text: 'Liste löschen', gefahr: true, fn: () => {
@@ -1249,7 +1318,7 @@ function listenMenue() {
       Object.values(D.planStatus).forEach(st => { if (st.liste === l.id) st.liste = 'supermarkt'; });
       D.listen = D.listen.filter(x => x !== l); D.einst.aktListe = 'supermarkt'; speichern(); renderListe(); } });
   }
-  if (l.id === 'supermarkt') punkte.push({ text: '„Supermarkt“ ist fest und lässt sich nicht umbenennen oder löschen.', fn: () => {} });
+  if (l.id === 'supermarkt') punkte.push({ text: '„Supermarkt“ bleibt immer (dort kommen die Plan-Zutaten an).', fn: () => {} });
   aktionen('Liste „' + l.name + '“', punkte);
 }
 function liHinzu() {
@@ -1648,7 +1717,7 @@ function aktionen(titel, liste) {
 document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('click', e => {
     if (e.target.closest('[data-schliessen]')) d.close();
-    else if (e.target === d) { const r = d.getBoundingClientRect();
+    else if (e.target === d && Date.now() - LANG_GEDRUECKT > 900) { const r = d.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); }
   });
 });
