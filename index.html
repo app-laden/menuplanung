@@ -383,7 +383,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li><b>🏠 rechts</b> = schon vorhanden, muss nicht gekauft werden: der Artikel wird kursiv und grau. Er rutscht unter die offenen Artikel. Nochmal antippen hebt es auf.</li>
         <li>Ähnliche Schreibweisen werden zusammengezählt: Zwiebel/Zwiebeln, Tomate/Tomaten, Ei/Eier, „Tomaten Dose“/„Tomatendosen“/„Dose Tomaten“, groß/klein. „Stk“ und ohne Einheit zählen zusammen.</li>
         <li>Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
-        <li>Artikel <b>gedrückt halten</b> (oder ⋯ antippen): in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen. Eine Plan-Zutat wird dabei nur aus der Liste genommen; kommt durch weitere Tage neue Menge dazu, erscheint sie wieder.</li>
+        <li>Artikel <b>gedrückt halten</b> (oder ⋯ antippen): <b>Teil schon vorhanden</b> (z. B. 1,5 kg von 2,5 kg Kartoffeln da → 1,5 kg grau unten, 1 kg bleibt zu kaufen), umbenennen (Schreibweise korrigieren – bei Plan-Zutaten auch in den Mahlzeiten und der Gerichte-Sammlung), in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen. Eine Plan-Zutat wird dabei nur aus der Liste genommen; kommt durch weitere Tage neue Menge dazu, erscheint sie wieder.</li>
         <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste.</li>
         <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste. <b>🍽</b> oben rechts blendet die Gerichte unter den Zutaten ein oder aus (gilt für alle Listen, je Gerät); ohne Gerichte wird die Liste kompakter. Schriftgröße und Abstand für Plan und Einkauf: ⚙︎ → Darstellung. Das <b>Teilen-Symbol</b> daneben gibt die offenen Artikel der Liste weiter (z. B. per WhatsApp).</li>
       </ul>
@@ -432,7 +432,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.6.3';
+const VERSION = '0.6.5';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -1114,21 +1114,26 @@ const zaehltEinkauf = t => !!t.einkauf && (t.datum >= heute() || t.einkauf === '
 const listeDa = id => D.listen.some(l => l.id === id) ? id : 'supermarkt';
 function planArtikel() {
   const ids = new Set(D.tage.filter(zaehltEinkauf).map(t => t.id));
-  return sammle(ids).map(i => {
+  return sammle(ids).flatMap(i => {
     const st = D.planStatus[i.key] || {}, g = st.gekauft || {}, v = st.vorhanden || {};
-    let offen = i.menge == null ? null : 0, gedeckt = true, gekauft = false, da = false;
+    let offen = i.menge == null ? null : 0, gedeckt = true, gekauft = false, da = false, bSumme = 0, hSumme = 0;
     for (const [mid, m] of Object.entries(i.beitraege)) {
       if (m == null) {
         if (g[mid] !== undefined) gekauft = true; else if (v[mid] !== undefined) da = true; else gedeckt = false;
       } else {
         const b = typeof g[mid] === 'number' ? g[mid] : 0, h = typeof v[mid] === 'number' ? v[mid] : 0;
-        if (b > 0) gekauft = true; if (h > 0) da = true;
+        if (b > 0) gekauft = true; if (h > 0) da = true; bSumme += b; hSumme += h;
         const rest = m - b - h; if (rest > 1e-6) { gedeckt = false; offen += rest; }
       }
     }
     const erledigt = gedeckt && (gekauft || !da), vorhanden = gedeckt && !erledigt;
-    return { plan: true, id: 'a:' + i.key, key: i.key, name: i.name, einheit: i.einheit, menge: gedeckt ? i.menge : offen,
+    // Teilweise vorhanden (z. B. 1,5 kg von 2,5 kg): eigene graue Zeile für den vorhandenen Teil, Hauptzeile zeigt den Rest
+    const teil = i.menge != null && da && hSumme > 1e-6 && (!gedeckt || gekauft);
+    const haupt = { plan: true, id: 'a:' + i.key, key: i.key, name: i.name, einheit: i.einheit,
+             menge: !gedeckt ? offen : teil ? bSumme : i.menge,
              gesamt: i.menge, quellen: i.quellen, beitraege: i.beitraege, liste: listeDa(st.liste), erledigt, vorhanden, aus: !!st.aus };
+    if (!teil) return [haupt];
+    return [haupt, Object.assign({}, haupt, { id: 'v:' + i.key, teil: true, menge: hSumme, erledigt: false, vorhanden: true })];
   });
 }
 function alleArtikel() {
@@ -1150,12 +1155,16 @@ function setzeErledigt(id, an) {
   if (id.startsWith('a:')) {
     const a = planArtikel().find(x => x.id === id); if (!a) return;
     const st = planStatus(a.key);
-    st.gekauft = an ? alleBeitraege(a) : {}; if (an) st.vorhanden = {};
+    if (!an) st.gekauft = {};
+    else if (a.vorhanden) { st.gekauft = alleBeitraege(a); st.vorhanden = {}; }
+    else { const v = st.vorhanden || {}; st.gekauft = Object.fromEntries(Object.entries(alleBeitraege(a)).map(([m, x]) => [m, Math.max(0, x - (typeof v[m] === 'number' ? v[m] : 0))])); }
     st.aus = false;
+  } else if (id.startsWith('v:')) { return;
   } else { const i = D.liste.find(x => x.id === id); if (i) { i.erledigt = an; if (an) i.vorhanden = false; } }
 }
 // rechts 🏠 = schon vorhanden (kursiv, grau), umschalten
 function schalteVorhanden(id) {
+  if (id.startsWith('v:')) { const st = planStatus(id.slice(2)); st.vorhanden = {}; st.aus = false; return; }
   if (id.startsWith('a:')) {
     const a = planArtikel().find(x => x.id === id); if (!a) return;
     const st = planStatus(a.key);
@@ -1164,16 +1173,16 @@ function schalteVorhanden(id) {
   } else { const i = D.liste.find(x => x.id === id); if (i) { i.vorhanden = !i.vorhanden; if (i.vorhanden) i.erledigt = false; } }
 }
 function verschiebe(id, ziel) {
-  if (id.startsWith('a:')) planStatus(id.slice(2)).liste = ziel;
+  if (id.startsWith('a:') || id.startsWith('v:')) planStatus(id.slice(2)).liste = ziel;
   else { const i = D.liste.find(x => x.id === id); if (i) i.liste = ziel; }
 }
 const nachName = (a, b) => a.name.localeCompare(b.name, 'de');
 const aktListe = () => listeDa(D.einst.aktListe);
 function zeigeAnzahl() { const n = alleArtikel().filter(istOffen).length, el = $('#listeAnz'); if (el) el.textContent = n ? n : ''; }
 function liHtml(i) {
-  const menue = D.listen.length > 1 || !i.plan;
-  return `<li class="${i.erledigt ? 'erledigt' : i.vorhanden ? 'vorhanden' : ''}"><label><input type="checkbox" data-li="${esc(i.id)}"${i.erledigt ? ' checked' : ''} aria-label="gekauft">
-    <span class="txt">${esc(zeileText(i))}${i.plan ? '<span class="planmarke">Plan</span>' : ''}${i.quellen.length && D.einst.gerichteZeigen !== false ? `<small>${esc(i.quellen.join(' · '))}</small>` : ''}</span></label>
+  const menue = true;
+  return `<li class="${i.erledigt ? 'erledigt' : i.vorhanden ? 'vorhanden' : ''}"><label><input type="checkbox" data-li="${esc(i.id)}"${i.erledigt ? ' checked' : ''}${i.teil ? ' disabled' : ''} aria-label="gekauft">
+    <span class="txt">${esc(zeileText(i))}${i.teil ? ' – schon da' : ''}${i.plan ? '<span class="planmarke">Plan</span>' : ''}${i.quellen.length && D.einst.gerichteZeigen !== false ? `<small>${esc(i.quellen.join(' · '))}</small>` : ''}</span></label>
     ${menue ? `<button class="liknopf" data-limenu="${esc(i.id)}" aria-label="Verschieben oder löschen" title="Verschieben / Löschen">⋯</button>` : ''}
     <button class="liknopf vorh${i.vorhanden ? ' an' : ''}" data-livorh="${esc(i.id)}" aria-pressed="${!!i.vorhanden}" aria-label="Schon vorhanden" title="Schon vorhanden">🏠</button></li>`;
 }
@@ -1238,10 +1247,64 @@ $('#seiteListe').addEventListener('click', e => {
   } else if (menue) artikelMenue(menue.dataset.limenu);
 });
 // Menü eines Artikels: verschieben in andere Liste, löschen (Plan-Zutat: aus der Liste nehmen, bis neue Menge dazukommt)
+// Schreibweise korrigieren. Plan-Zutaten werden an der Quelle umbenannt (Mahlzeiten und Gerichte-Sammlung), Merker wandern mit.
+function artikelUmbenennen(a) {
+  const neu = (prompt('Name korrigieren:', a.name) || '').trim();
+  if (!neu || neu === a.name) return;
+  if (!a.plan) { const i = D.liste.find(x => x.id === a.id); if (i) i.name = neu; }
+  else {
+    const alt = vergleichsName(a.name), mids = new Set(Object.keys(a.beitraege));
+    const umbenennen = arr => (arr || []).forEach(z => { if (vergleichsName(z.name) === alt) z.name = neu; });
+    D.tage.forEach(t => t.mahlzeiten.forEach(m => { if (mids.has(m.id)) { m.gerichte.forEach(g => umbenennen(g.zutaten)); umbenennen(m.getraenke); } }));
+    Object.values(D.gerichte).forEach(g => umbenennen(g.zutaten));
+    const st = D.planStatus[a.key], nk = vergleichsName(neu) + a.key.slice(a.key.lastIndexOf('|'));
+    if (st && nk !== a.key) { if (!D.planStatus[nk]) D.planStatus[nk] = st; delete D.planStatus[a.key]; }
+  }
+  speichern(); render(); renderListe();
+  toast(a.plan ? 'Umbenannt – auch in den Mahlzeiten und der Gerichte-Sammlung' : 'Umbenannt');
+}
+// Eingabe „1,5“, „1,5 kg“, „1500 g“ → Menge in der Grundeinheit des Artikels (g, ml …); ohne Einheit gilt die angezeigte
+function liesTeilmenge(text, a) {
+  const m = String(text || '').trim().match(/^(\d+(?:[.,]\d+)?|\d*\s*[½¼¾⅓⅔⅛]|\d+\s*\/\s*\d+)\s*([^\s\d]*)/);
+  if (!m) return null;
+  let x = parseZahl(m[1]); if (isNaN(x) || x <= 0) return null;
+  const e = m[2] ? (EINH[m[2].toLowerCase()] || m[2]) : '';
+  if (e) { const [bx, be] = basisEinheit(x, e); return (be === a.einheit || (!a.einheit && be === 'Stk')) ? bx : null; }
+  const gross = (a.einheit === 'g' || a.einheit === 'ml') && (a.gesamt || a.menge) >= 1000;
+  return gross ? x * 1000 : x;
+}
+function teilVorhanden(a) {
+  const brauch = a.plan ? (a.gesamt || 0) : a.menge;
+  const t = prompt('Wie viel ist schon da?\n(gebraucht: ' + mengeText(brauch, a.einheit) + ' ' + a.name + ')', '');
+  if (t == null || !t.trim()) return;
+  const x = liesTeilmenge(t, a);
+  if (x == null) { toast('Menge nicht erkannt – z. B. „1,5“ oder „1,5 kg“'); return; }
+  if (a.plan) {
+    const st = planStatus(a.key), g = st.gekauft || {}, v = {}; let rest = x;
+    for (const [mid, m] of Object.entries(alleBeitraege(a))) {
+      const frei = Math.max(0, m - (typeof g[mid] === 'number' ? g[mid] : 0)), h = Math.min(frei, rest);
+      v[mid] = h; rest -= h;
+    }
+    st.vorhanden = v; st.aus = false;
+  } else {
+    const i = D.liste.find(y => y.id === a.id); if (!i) return;
+    if (x >= i.menge - 1e-6) { i.vorhanden = true; i.erledigt = false; }
+    else { i.menge -= x; D.liste.push({ id: uid(), name: i.name, menge: x, einheit: i.einheit, erledigt: false, vorhanden: true, quellen: [], liste: i.liste }); }
+  }
+  speichern(); renderListe();
+}
 function artikelMenue(id) {
   const a = alleArtikel().find(x => x.id === id); if (!a) return;
-  const punkte = D.listen.filter(l => l.id !== a.liste).map(l => ({ text: '⇄ nach ' + l.name,
-    fn: () => { verschiebe(id, l.id); speichern(); renderListe(); toast('Verschoben nach ' + l.name); } }));
+  if (a.teil) {
+    aktionen('„' + a.name + '“ – schon da', [
+      { text: '🏠 Vorhandene Menge ändern …', fn: () => { const h = alleArtikel().find(x => x.id === 'a:' + a.key); if (h) teilVorhanden(h); } },
+      { text: 'Doch nicht vorhanden', fn: () => { schalteVorhanden(id); speichern(); renderListe(); } }]);
+    return;
+  }
+  const punkte = [{ text: '✎ Umbenennen', fn: () => artikelUmbenennen(a) }];
+  if (a.menge != null && !a.erledigt && !(a.plan ? false : a.vorhanden)) punkte.push({ text: '🏠 Teil schon vorhanden …', fn: () => teilVorhanden(a) });
+  punkte.push(...D.listen.filter(l => l.id !== a.liste).map(l => ({ text: '⇄ nach ' + l.name,
+    fn: () => { verschiebe(id, l.id); speichern(); renderListe(); toast('Verschoben nach ' + l.name); } })));
   if (a.plan) punkte.push({ text: '✕ Aus der Liste nehmen', gefahr: true, fn: () => {
     const st = planStatus(a.key); st.vorhanden = alleBeitraege(a); st.gekauft = {}; st.aus = true;
     speichern(); renderListe(); toast('Entfernt – kommt durch weitere Tage neue Menge dazu, erscheint es wieder'); } });
@@ -1336,7 +1399,8 @@ $('#liAufraeumen').onclick = () => {
   const akt = aktListe(), erl = alleArtikel().filter(i => i.liste === akt && !istOffen(i) && !i.aus);
   if (!confirm(erl.length + ' gekaufte bzw. vorhandene Artikel aus der Liste entfernen? (Auch auf den anderen Geräten)')) return;
   D.liste = D.liste.filter(i => !(listeDa(i.liste) === akt && !istOffen(i)));
-  erl.filter(i => i.plan).forEach(i => { planStatus(i.key).aus = true; });
+  const nochOffen = new Set(alleArtikel().filter(i => i.plan && istOffen(i)).map(i => i.key));   // Teil vorhanden, Rest offen: bleibt bis zum Kauf
+  erl.filter(i => i.plan && !nochOffen.has(i.key)).forEach(i => { planStatus(i.key).aus = true; });
   const aktiv = new Set(planArtikel().map(i => i.key));          // Merker zu Zutaten, die nicht mehr im Plan sind, aufräumen
   for (const k in D.planStatus) if (!aktiv.has(k)) delete D.planStatus[k];
   speichern(); renderListe();
