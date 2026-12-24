@@ -384,7 +384,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
         <li><b>🏠 rechts</b> = schon vorhanden, muss nicht gekauft werden: der Artikel wird kursiv und grau. Er rutscht unter die offenen Artikel. Nochmal antippen hebt es auf.</li>
         <li>Ähnliche Schreibweisen werden zusammengezählt: Zwiebel/Zwiebeln, Tomate/Tomaten, Ei/Eier, „Tomaten Dose“/„Tomatendosen“/„Dose Tomaten“, groß/klein. „Stk“ und ohne Einheit zählen zusammen.</li>
         <li>Kommt später durch einen weiteren Tag noch Menge dazu, erscheint der Artikel mit der fehlenden Menge wieder offen.</li>
-        <li>Artikel <b>gedrückt halten</b> (oder ⋯ antippen): <b>Teil schon vorhanden</b> (z. B. 1,5 kg von 2,5 kg Kartoffeln da → 1,5 kg grau unten, 1 kg bleibt zu kaufen), umbenennen (Schreibweise korrigieren – bei Plan-Zutaten auch in den Mahlzeiten und der Gerichte-Sammlung), in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen. Eine Plan-Zutat wird dabei nur aus der Liste genommen; kommt durch weitere Tage neue Menge dazu, erscheint sie wieder.</li>
+        <li>Artikel <b>gedrückt halten</b> (oder ⋯ antippen): <b>Menge dazu</b> (z. B. noch 500 g – bei Plan-Zutaten als „von Hand“; ist der Artikel schon gekauft, bleibt nur die neue Menge offen), <b>Teil schon vorhanden</b> (z. B. 1,5 kg von 2,5 kg Kartoffeln da → 1,5 kg grau unten, 1 kg bleibt zu kaufen), umbenennen (Schreibweise korrigieren – bei Plan-Zutaten auch in den Mahlzeiten und der Gerichte-Sammlung), in eine andere Liste verschieben (bleibt dort, auch wenn sich die Menge ändert) oder löschen. Eine Plan-Zutat wird dabei nur aus der Liste genommen; kommt durch weitere Tage neue Menge dazu, erscheint sie wieder.</li>
         <li>Eigene Artikel oben eintragen: was, wie viel, Einheit, dann ＋. Sie kommen in die gerade geöffnete Liste.</li>
         <li>„Aufräumen“ entfernt Gekauftes und Vorhandenes aus der Liste (eigene Artikel werden gelöscht, Plan-Zutaten nur ausgeblendet – „Ausgeblendete … wieder zeigen“ holt sie zurück). <b>🍽</b> oben rechts blendet die Gerichte unter den Zutaten ein oder aus (gilt für alle Listen, je Gerät); ohne Gerichte wird die Liste kompakter. Schriftgröße und Abstand für Plan und Einkauf: ⚙︎ → Darstellung. Das <b>Teilen-Symbol</b> daneben gibt die offenen Artikel der Liste weiter (z. B. per WhatsApp).</li>
       </ul>
@@ -433,7 +433,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 <script>
 'use strict';
-const VERSION = '0.6.8';
+const VERSION = '0.6.9';
 const APP_ADRESSE = 'https://app-laden.github.io/menuplanung/';
 const KONTAKT_URL = 'https://github.com/app-laden';
 const SPEICHER = 'mnp-daten';
@@ -1132,6 +1132,14 @@ function planArtikel() {
     if (i.menge == null) continue;
     i.menge += st.extra; i.beitraege.hand = st.extra; i.quellen.push('von Hand');
   }
+  // Steht eine Zutat ohne Menge im Plan und hat von Hand eine Menge bekommen: zu einem Eintrag zusammenlegen
+  for (const i of [...gesammelt]) {
+    if (i.menge != null) continue;
+    const z = gesammelt.find(x => x !== i && x.menge != null && x.nk === i.nk); if (!z) continue;
+    i.quellen.forEach(q => { if (!z.quellen.includes(q)) z.quellen.push(q); });
+    for (const mid in i.beitraege) if (!(mid in z.beitraege)) z.beitraege[mid] = null;
+    gesammelt.splice(gesammelt.indexOf(i), 1);
+  }
   return gesammelt.flatMap(i => {
     const st = D.planStatus[i.key] || {}, g = st.gekauft || {}, v = st.vorhanden || {};
     let offen = i.menge == null ? null : 0, gedeckt = true, gekauft = false, da = false, bSumme = 0, hSumme = 0;
@@ -1294,6 +1302,36 @@ function liesTeilmenge(text, a) {
   const gross = (a.einheit === 'g' || a.einheit === 'ml') && (a.gesamt || a.menge) >= 1000;
   return gross ? x * 1000 : x;
 }
+// Eingabe „500 g“, „2“, „1 Bund“ → {menge, einheit} in Grundeinheit; ohne Einheit gilt die des Artikels (bzw. die angezeigte)
+function liesDazu(text, a) {
+  const m = String(text || '').trim().match(/^(\d+(?:[.,]\d+)?|\d*\s*[½¼¾⅓⅔⅛]|\d+\s*\/\s*\d+)\s*([^\s\d]*)$/);
+  if (!m) return null;
+  const x = parseZahl(m[1]); if (isNaN(x) || x <= 0) return null;
+  if (a.menge != null || a.gesamt != null) { const bx = liesTeilmenge(text, a); return bx == null ? null : { menge: bx, einheit: a.einheit }; }
+  let e = m[2] ? (EINH[m[2].toLowerCase()] || m[2]) : '';
+  if (e && !EINHEITEN_WAHL.includes(e) && !BASIS[e]) return null;
+  const [bm, be] = basisEinheit(x, e); return { menge: bm, einheit: be };
+}
+// Menge zu einem Artikel dazuzählen (Plan-Zutat: als „von Hand“; eigener Artikel: addiert bzw. neuer offener Eintrag, wenn schon gekauft/vorhanden)
+function mengeDazu(a) {
+  const hat = a.plan ? a.gesamt != null : a.menge != null;
+  const t = prompt('Wie viel kommt dazu?' + (hat ? '\n(bisher: ' + mengeText(a.plan ? a.gesamt : a.menge, a.einheit) + ' ' + a.name + ')' : '\nz. B. 2, 500 g, 1 Bund'), '');
+  if (t == null || !t.trim()) return;
+  const d = liesDazu(t, a);
+  if (!d) { toast('Menge nicht erkannt – z. B. „2“, „500 g“ oder „1 Bund“'); return; }
+  if (a.plan) {
+    const key = hat ? a.key : vergleichsName(a.name) + '|' + vergleichsEinheit(d.menge, d.einheit);
+    const st = planStatus(key);
+    if (!hat && key !== a.key && D.planStatus[a.key] && D.planStatus[a.key].liste) st.liste = D.planStatus[a.key].liste;
+    st.extra = (st.extra || 0) + d.menge; st.extraName = a.name; st.extraEinheit = d.einheit; st.aus = false;
+  } else {
+    const i = D.liste.find(y => y.id === a.id); if (!i) return;
+    if (i.erledigt || i.vorhanden) D.liste.push({ id: uid(), name: i.name, menge: d.menge, einheit: d.einheit, erledigt: false, vorhanden: false, quellen: [], liste: i.liste });
+    else if (i.menge == null) { i.menge = d.menge; i.einheit = d.einheit; }
+    else i.menge += d.menge;
+  }
+  speichern(); renderListe(); toast('Menge dazugezählt');
+}
 function teilVorhanden(a) {
   const brauch = a.plan ? (a.gesamt || 0) : a.menge;
   const t = prompt('Wie viel ist schon da?\n(gebraucht: ' + mengeText(brauch, a.einheit) + ' ' + a.name + ')', '');
@@ -1323,6 +1361,7 @@ function artikelMenue(id) {
     return;
   }
   const punkte = [{ text: '✎ Umbenennen', fn: () => artikelUmbenennen(a) }];
+  punkte.push({ text: '＋ Menge dazu …', fn: () => mengeDazu(a) });
   if (a.menge != null && !a.erledigt && !(a.plan ? false : a.vorhanden)) punkte.push({ text: '🏠 Teil schon vorhanden …', fn: () => teilVorhanden(a) });
   punkte.push(...D.listen.filter(l => l.id !== a.liste).map(l => ({ text: '⇄ nach ' + l.name,
     fn: () => { verschiebe(id, l.id); speichern(); renderListe(); toast('Verschoben nach ' + l.name); } })));
